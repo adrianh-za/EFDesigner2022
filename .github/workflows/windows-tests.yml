@@ -1,0 +1,67 @@
+name: Windows Tests
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.101'
+
+      - uses: microsoft/setup-msbuild@v2
+        with:
+          vs-version: '[18.12,19.0)'
+          msbuild-architecture: x64
+
+      - name: Run DSL tests
+        shell: pwsh
+        run: |
+          $results = Join-Path $PWD 'TestResults'
+          msbuild src/Testing/Dsl.Tests/Dsl.Tests.csproj /restore /p:Configuration=Release /p:TransformOnBuild=false /nologo /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $installation = & $vswhere -latest -version '[18.12,19.0)' -property installationPath
+          $vstest = Join-Path $installation 'Common7/IDE/CommonExtensions/Microsoft/TestWindow/vstest.console.exe'
+          & $vstest 'src/Testing/Dsl.Tests/bin/Release/net472/Dsl.Tests.dll' '/Logger:trx' "/ResultsDirectory:$results"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $report = Get-ChildItem -LiteralPath $results -Filter '*.trx' -File | Select-Object -First 1
+          if ($null -eq $report) { throw 'The DSL test run did not produce a report.' }
+          [xml]$testRun = Get-Content -LiteralPath $report.FullName -Raw
+          if ([int]$testRun.TestRun.ResultSummary.Counters.executed -lt 1) {
+            throw 'The DSL test run did not execute any tests.'
+          }
+
+      - name: Upload DSL test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsl-test-results
+          path: TestResults/*.trx
+
+      - name: Build the EF Core 11 parser and sample
+        shell: pwsh
+        run: |
+          dotnet build src/Utilities/EFCore11Parser/EFCore11Parser.csproj --configuration Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build src/Examples/EFCore/Ex7_WebApi/Ex7_WebApi.csproj --configuration Release
+
+      - name: Verify EF Core 11 import and the SQLite sample
+        shell: pwsh
+        run: ./.github/scripts/Test-EFCore11.ps1

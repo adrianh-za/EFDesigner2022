@@ -1,0 +1,79 @@
+name: Windows Build
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 25
+    env:
+      VSIX_PATH: src/DslPackage/bin/Release/Sawczyn.EFDesigner.EFModel.DslPackage.vsix
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.101'
+
+      - uses: microsoft/setup-msbuild@v2
+        with:
+          vs-version: '[18.12,19.0)'
+          msbuild-architecture: x64
+
+      - name: Check the Visual Studio SDK and Modeling SDK
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $installation = & $vswhere -latest -version '[18.12,19.0)' -requires Microsoft.VisualStudio.Component.VSSDK Microsoft.VisualStudio.Component.DslTools Microsoft.Net.Component.4.7.2.TargetingPack -property installationPath
+          if (-not $installation) {
+            throw 'Visual Studio 2026 with the Visual Studio SDK, Modeling SDK and .NET Framework 4.7.2 targeting pack is required.'
+          }
+          Write-Host "Visual Studio installation: $installation"
+          dotnet --info
+
+      - name: Build the Release VSIX
+        shell: pwsh
+        run: |
+          msbuild src/EFDesigner2022.sln /restore /p:RestorePackagesConfig=true /p:Configuration=Release '/p:Platform=Any CPU' /p:TransformOnBuild=false /p:DeployExtension=false /p:PostBuildEvent= /nologo /verbosity:minimal
+
+      - name: Verify the VSIX version and parser payload
+        shell: pwsh
+        run: |
+          [xml]$sourceManifest = Get-Content -Raw src/DslPackage/source.extension.vsixmanifest
+          $expectedVersion = $sourceManifest.PackageManifest.Metadata.Identity.Version
+          $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $env:VSIX_PATH).Path)
+          try {
+            $reader = [IO.StreamReader]::new($archive.GetEntry('extension.vsixmanifest').Open())
+            try { [xml]$manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            $version = $manifest.PackageManifest.Metadata.Identity.Version
+            if ([string]::IsNullOrWhiteSpace($version) -or $version -ne $expectedVersion) {
+              throw "Built VSIX version '$version' does not match '$expectedVersion'."
+            }
+
+            foreach ($parser in @('EF6', 'EFCore5', 'EFCore6', 'EFCore7', 'EFCore8', 'EFCore11')) {
+              $entry = $archive.GetEntry("Parsers/${parser}Parser.exe")
+              if ($null -eq $entry -or $entry.Length -eq 0) {
+                throw "The VSIX is missing the $parser parser."
+              }
+            }
+            Write-Host "Verified VSIX $version and all six parser executables."
+          } finally {
+            $archive.Dispose()
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: efdesigner-windows-x64-vsix
+          path: src/DslPackage/bin/Release/Sawczyn.EFDesigner.EFModel.DslPackage.vsix
+          if-no-files-found: error
