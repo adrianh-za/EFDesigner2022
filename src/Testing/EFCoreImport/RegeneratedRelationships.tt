@@ -5,7 +5,7 @@
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
-using EFCore11Import;
+using EFCoreImport;
 
 var options = new DbContextOptionsBuilder<RegeneratedContext>().UseSqlite("Data Source=:memory:").Options;
 using var db = new RegeneratedContext(options);

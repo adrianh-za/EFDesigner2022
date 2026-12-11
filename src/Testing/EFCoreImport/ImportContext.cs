@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace EFCore11Import;
+namespace EFCoreImport;
 
 public sealed class ImportContext(DbContextOptions<ImportContext> options) : DbContext(options)
 {

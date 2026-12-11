@@ -55,15 +55,18 @@ jobs:
           name: dsl-test-results
           path: TestResults/*.trx
 
-      - name: Build the EF Core 11 parser, sample and import fixture
+      - name: Publish the EF Core parsers and build the import fixtures
         shell: pwsh
         run: |
-          dotnet build src/Utilities/EFCore11Parser/EFCore11Parser.csproj --configuration Release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($version in 9, 10, 11) {
+            $parser = "EFCore${version}Parser"
+            dotnet publish "src/Utilities/$parser/$parser.csproj" --configuration Release --runtime win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
           dotnet build src/Examples/EFCore/Ex7_WebApi/Ex7_WebApi.csproj --configuration Release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet build src/Testing/EFCore11Import/EFCore11Import.csproj --configuration Release
+          dotnet build src/Testing/EFCoreImport/EFCoreImport.csproj --configuration Release
 
-      - name: Verify EF Core 11 import and the SQLite sample
+      - name: Verify EF Core 9, 10 and 11 import and the SQLite sample
         shell: pwsh
-        run: ./.github/scripts/Test-EFCore11.ps1
+        run: ./.github/scripts/Test-EFCoreImport.ps1

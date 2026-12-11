@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 using ParsingModels;
 
-namespace EFCore11Parser
+namespace EFCoreParser
 {
    internal static class Program
    {
@@ -16,7 +16,7 @@ namespace EFCore11Parser
       {
          if (args.Length < 2 || args.Length > 3)
          {
-            Console.Error.WriteLine("Usage: EFCore11Parser InputAssembly OutputJson [FullyQualifiedContextName]");
+            Console.Error.WriteLine($"Usage: {typeof(Program).Assembly.GetName().Name} InputAssembly OutputJson [FullyQualifiedContextName]");
             return 1;
          }
 

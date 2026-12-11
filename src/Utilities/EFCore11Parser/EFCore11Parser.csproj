@@ -1,14 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
+    <EfCoreVersion>11.0.1</EfCoreVersion>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Compile Include="..\EFCore8Parser\IModelExtensions.cs" Link="IModelExtensions.cs" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.1" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-    <ProjectReference Include="..\ParsingModels\ParsingModels.csproj" />
-  </ItemGroup>
+  <Import Project="..\EFCoreParser\EFCoreParser.props" />
 </Project>

@@ -254,6 +254,12 @@
     <Content Include="Parsers\EFCore8Parser.exe">
       <IncludeInVSIX>true</IncludeInVSIX>
     </Content>
+    <Content Include="Parsers\EFCore9Parser.exe">
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="Parsers\EFCore10Parser.exe">
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
     <Content Include="Parsers\EFCore11Parser.exe">
       <IncludeInVSIX>true</IncludeInVSIX>
     </Content>
@@ -466,6 +472,11 @@ dotnet publish -c $(ConfigurationName) --nologo --self-contained -o "$(ProjectDi
 dotnet publish -c $(ConfigurationName) --nologo --self-contained -o "$(ProjectDir)Parsers" /p:DeployOnBuild=true /p:PublishProfile=FolderProfile "$(SolutionDir)Utilities\EFCore6Parser\EFCore6Parser.csproj"
 dotnet publish -c $(ConfigurationName) --nologo --self-contained -o "$(ProjectDir)Parsers" /p:DeployOnBuild=true /p:PublishProfile=FolderProfile "$(SolutionDir)Utilities\EFCore7Parser\EFCore7Parser.csproj"
 dotnet publish -c $(ConfigurationName) --nologo --self-contained -o "$(ProjectDir)Parsers" /p:DeployOnBuild=true /p:PublishProfile=FolderProfile "$(SolutionDir)Utilities\EFCore8Parser\EFCore8Parser.csproj"
+if errorlevel 1 exit /b %errorlevel%
+dotnet publish -c $(ConfigurationName) --nologo -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$(ProjectDir)Parsers" "$(SolutionDir)Utilities\EFCore9Parser\EFCore9Parser.csproj"
+if errorlevel 1 exit /b %errorlevel%
+dotnet publish -c $(ConfigurationName) --nologo -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$(ProjectDir)Parsers" "$(SolutionDir)Utilities\EFCore10Parser\EFCore10Parser.csproj"
+if errorlevel 1 exit /b %errorlevel%
 dotnet publish -c $(ConfigurationName) --nologo -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$(ProjectDir)Parsers" "$(SolutionDir)Utilities\EFCore11Parser\EFCore11Parser.csproj"
 if errorlevel 1 exit /b %errorlevel%
 if "$(ConfigurationName)"=="Release" del "$(ProjectDir)Parsers\*.pdb

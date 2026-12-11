@@ -2,20 +2,23 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
 $root = Join-Path $PSScriptRoot '../..'
-$parser = (Get-Item -LiteralPath (Join-Path $root 'src/Utilities/EFCore11Parser/bin/Release/net11.0/EFCore11Parser.dll')).FullName
 $sample = Get-Item -LiteralPath (Join-Path $root 'src/Examples/EFCore/Ex7_WebApi/bin/Release/net11.0/Ex7_WebApi.dll')
-$fixture = Get-Item -LiteralPath (Join-Path $root 'src/Testing/EFCore11Import/bin/Release/net11.0/EFCore11Import.dll')
-$scratch = [IO.Directory]::CreateTempSubdirectory('efdesigner-efcore11-').FullName
+$scratch = [IO.Directory]::CreateTempSubdirectory('efdesigner-efcore-import-').FullName
 $personContext = 'Ex1_ModelPerson.PersonModel'
 $catalogContext = 'Ex7_WebApi.CatalogContext'
 $previousSqlite = $env:EFDESIGNER_SQLITE
 $previousSqlServer = $env:EFDESIGNER_SQLSERVER
 
-function Read-ImportedModel([string]$contextName, [string]$inputAssembly = $sample.FullName) {
+function Get-Parser([int]$version, [string]$framework) {
+    $name = "EFCore${version}Parser"
+    (Get-Item -LiteralPath (Join-Path $root "src/Utilities/$name/bin/Release/$framework/win-x64/publish/$name.exe")).FullName
+}
+
+function Read-ImportedModel([string]$parser, [string]$inputAssembly, [string]$contextName) {
     $json = Join-Path $scratch "$contextName.json"
-    & dotnet $parser $inputAssembly $json $contextName
+    & $parser $inputAssembly $json $contextName
     if ($LASTEXITCODE -ne 0) {
-        throw "Parser exited with code $LASTEXITCODE for $contextName."
+        throw "$([IO.Path]::GetFileName($parser)) exited with code $LASTEXITCODE for $inputAssembly ($contextName)."
     }
     Get-Content -LiteralPath $json -Raw | ConvertFrom-Json
 }
@@ -41,11 +44,11 @@ function Test-RegeneratedRelationships([string]$json) {
     }
     $design = Get-ChildItem "$env:WINDIR/Microsoft.NET/assembly/GAC_MSIL/System.Data.Entity.Design" -Recurse -Filter 'System.Data.Entity.Design.dll' |
         Select-Object -First 1 -ExpandProperty FullName
-    $template = Join-Path $root 'src/Testing/EFCore11Import/RegeneratedRelationships.tt'
+    $template = Join-Path $root 'src/Testing/EFCoreImport/RegeneratedRelationships.tt'
     & $transform -I $templates -P $dsl -r $design @references -a "!!ModelJson!$json" -out (Join-Path $scratch 'Regenerated.cs') $template
     if ($LASTEXITCODE -ne 0) { throw 'Could not regenerate the relationship mapping.' }
 
-    $fixtureProject = [Security.SecurityElement]::Escape((Join-Path $root 'src/Testing/EFCore11Import/EFCore11Import.csproj'))
+    $fixtureProject = [Security.SecurityElement]::Escape((Join-Path $root 'src/Testing/EFCoreImport/EFCoreImport.csproj'))
     $testProject = Join-Path $scratch 'Regenerated.csproj'
     @"
 <Project Sdk="Microsoft.NET.Sdk">
@@ -61,38 +64,9 @@ function Test-RegeneratedRelationships([string]$json) {
     if ($LASTEXITCODE -ne 0) { throw 'The regenerated EF Core context did not build and load successfully.' }
 }
 
-try {
-    $env:EFDESIGNER_SQLITE = Join-Path $scratch 'sample.db'
-    # The importer only reads SQL Server model metadata.
-    $env:EFDESIGNER_SQLSERVER = 'Server=localhost;Database=EFDesignerMetadata;Integrated Security=true;TrustServerCertificate=true'
-
-    $diagnostic = & dotnet $parser $sample.FullName (Join-Path $scratch 'ambiguous.json') 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 6 -or -not $diagnostic.Contains($personContext) -or -not $diagnostic.Contains($catalogContext)) {
-        throw "Expected both contexts in the ambiguity diagnostic. $diagnostic"
-    }
-
-    $personModel = Read-ImportedModel $personContext
-    $person = $personModel.Classes | Where-Object Name -EQ 'Person'
-    $personKey = $person.Properties | Where-Object IsIdentity
-    if ($person.TableName -ne 'People' -or $personKey.Name -ne 'Id') {
-        throw 'The Person context did not preserve its table and identity.'
-    }
-
-    $catalogModel = Read-ImportedModel $catalogContext
-    $author = $catalogModel.Classes | Where-Object Name -EQ 'Author'
-    $book = $catalogModel.Classes | Where-Object Name -EQ 'Book'
-    $authorId = $author.Properties | Where-Object Name -EQ 'Id'
-    $authorName = $author.Properties | Where-Object Name -EQ 'Name'
-    $bookKey = @($book.Properties | Where-Object IsIdentity)
-    $join = $author.BidirectionalAssociations | Where-Object JoinTableName -EQ 'AuthorBooks'
-    if ($authorId.ColumnName -ne 'author_id' -or $authorName.ColumnName -ne 'display_name' -or
-        ($bookKey.Name -join ',') -ne 'Code,Edition' -or $join.End1ColumnName -ne 'author_ref' -or
-        $join.End2ColumnName -ne 'book_code,book_edition') {
-        throw 'The Catalog context did not preserve its renamed columns or ordered composite join.'
-    }
-    Write-Host 'Imported both EF Core 11 contexts and verified their keys and join mappings.'
-
-    $fixtureModel = Read-ImportedModel 'EFCore11Import.ImportContext' $fixture.FullName
+function Assert-ImportFixture([string]$parser, [string]$framework) {
+    $fixture = (Get-Item -LiteralPath (Join-Path $root "src/Testing/EFCoreImport/bin/Release/$framework/EFCoreImport.dll")).FullName
+    $fixtureModel = Read-ImportedModel $parser $fixture 'EFCoreImport.ImportContext'
     $project = $fixtureModel.Classes | Where-Object Name -EQ 'Project'
     $tag = $fixtureModel.Classes | Where-Object Name -EQ 'Tag'
     $owner = $fixtureModel.Classes | Where-Object Name -EQ 'Owner'
@@ -118,12 +92,58 @@ try {
 
     $status = $project.Properties | Where-Object Name -EQ 'Status'
     $statusEnum = $fixtureModel.Enumerations | Where-Object Name -EQ 'ProjectStatus'
-    if ($status.Required -ne $false -or $status.TypeName -ne 'EFCore11Import.ProjectStatus' -or
+    if ($status.Required -ne $false -or $status.TypeName -ne 'EFCoreImport.ProjectStatus' -or
         ($statusEnum.Values.Name -join ',') -ne 'Planned,Active') {
         throw 'The imported nullable enum property lost its nullability or enum definition.'
     }
-    Write-Host 'Verified shadow skip navigations, relationship multiplicities and nullable enums.'
-    Test-RegeneratedRelationships (Join-Path $scratch 'EFCore11Import.ImportContext.json')
+    Write-Host "Verified $([IO.Path]::GetFileNameWithoutExtension($parser)) importing $framework relationships and nullable enums."
+}
+
+try {
+    $parser11 = Get-Parser 11 'net11.0'
+    $parser9 = Get-Parser 9 'net10.0'
+    $parser10 = Get-Parser 10 'net10.0'
+    Assert-ImportFixture $parser9 'net8.0'
+    Assert-ImportFixture $parser9 'net9.0'
+    Assert-ImportFixture $parser10 'net10.0'
+    Assert-ImportFixture $parser11 'net11.0'
+    Test-RegeneratedRelationships (Join-Path $scratch 'EFCoreImport.ImportContext.json')
+
+    $wrongVersion = Join-Path $root 'src/Testing/EFCoreImport/bin/Release/net10.0/EFCoreImport.dll'
+    $diagnostic = & $parser9 $wrongVersion (Join-Path $scratch 'wrong-version.json') 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 2 -or $diagnostic -notmatch 'references Microsoft\.EntityFrameworkCore 10\..*parser has 9\.') {
+        throw "Expected an EF Core 9 parser version mismatch for an EF Core 10 assembly. $diagnostic"
+    }
+
+    $env:EFDESIGNER_SQLITE = Join-Path $scratch 'sample.db'
+    # The importer only reads SQL Server model metadata.
+    $env:EFDESIGNER_SQLSERVER = 'Server=localhost;Database=EFDesignerMetadata;Integrated Security=true;TrustServerCertificate=true'
+
+    $diagnostic = & $parser11 $sample.FullName (Join-Path $scratch 'ambiguous.json') 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 6 -or -not $diagnostic.Contains($personContext) -or -not $diagnostic.Contains($catalogContext)) {
+        throw "Expected both contexts in the ambiguity diagnostic. $diagnostic"
+    }
+
+    $personModel = Read-ImportedModel $parser11 $sample.FullName $personContext
+    $person = $personModel.Classes | Where-Object Name -EQ 'Person'
+    $personKey = $person.Properties | Where-Object IsIdentity
+    if ($person.TableName -ne 'People' -or $personKey.Name -ne 'Id') {
+        throw 'The Person context did not preserve its table and identity.'
+    }
+
+    $catalogModel = Read-ImportedModel $parser11 $sample.FullName $catalogContext
+    $author = $catalogModel.Classes | Where-Object Name -EQ 'Author'
+    $book = $catalogModel.Classes | Where-Object Name -EQ 'Book'
+    $authorId = $author.Properties | Where-Object Name -EQ 'Id'
+    $authorName = $author.Properties | Where-Object Name -EQ 'Name'
+    $bookKey = @($book.Properties | Where-Object IsIdentity)
+    $join = $author.BidirectionalAssociations | Where-Object JoinTableName -EQ 'AuthorBooks'
+    if ($authorId.ColumnName -ne 'author_id' -or $authorName.ColumnName -ne 'display_name' -or
+        ($bookKey.Name -join ',') -ne 'Code,Edition' -or $join.End1ColumnName -ne 'author_ref' -or
+        $join.End2ColumnName -ne 'book_code,book_edition') {
+        throw 'The Catalog context did not preserve its renamed columns or ordered composite join.'
+    }
+    Write-Host 'Imported both EF Core 11 contexts and verified their keys and join mappings.'
 
     $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
     try {
