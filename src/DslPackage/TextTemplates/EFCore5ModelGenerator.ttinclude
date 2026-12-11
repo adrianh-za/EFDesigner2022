@@ -681,25 +681,11 @@
 
             if (association.SourceMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany && association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany)
             {
-               string targetFKs = string.IsNullOrEmpty(association.TargetFKColumnName)
-                                     ? string.Join(", ", association.Target.AllIdentityAttributes.Select(a => $"\"{association.Target.Name}_{a.Name}\""))
-                                     : JoinForeignKeyColumns(association.TargetFKColumnName);
-
-               string sourceFKs = string.IsNullOrEmpty(association.SourceFKColumnName)
-                                     ? string.Join(", ", association.Source.AllIdentityAttributes.Select(a => $"\"{association.Source.Name}_{a.Name}\""))
-                                     : JoinForeignKeyColumns(association.SourceFKColumnName);
-
                string joinTable = string.IsNullOrEmpty(association.JoinTableName)
                                      ? $"{association.Target.Name}_x_{association.Source.Name}"
                                      : association.JoinTableName;
 
-               string segment =
-                  "UsingEntity<Dictionary<string, object>>("
-                + $"right => right.HasOne<{association.Target.FullName}>().WithMany().HasForeignKey({targetFKs}).OnDelete(DeleteBehavior.Cascade),"
-                + $"left => left.HasOne<{association.Source.FullName}>().WithMany().HasForeignKey({sourceFKs}).OnDelete(DeleteBehavior.Cascade),"
-                + $"join => join.ToTable(\"{joinTable}\"))";
-
-               segments.Add(segment);
+               segments.Add(BuildManyToManyJoin(association, joinTable));
             }
             else
             {
@@ -780,13 +766,6 @@
                      }
                }
             }
-         }
-
-         private static string JoinForeignKeyColumns(string columns)
-         {
-            return string.Join(", ", columns.Split(',')
-                                             .Select(column => column.Trim().Replace("\\", "\\\\").Replace("\"", "\\\""))
-                                             .Select(column => $"\"{column}\""));
          }
 
          private string WriteAggregateTargetConfiguration(Association association, List<Association> visited, int depth)

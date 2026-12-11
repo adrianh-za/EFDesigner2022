@@ -1141,8 +1141,8 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                      break;
                }
 
-               string[] foreignKeys;
-                  
+               string[] foreignKeys = Array.Empty<string>();
+
                switch (association.SourceMultiplicity) // realized by property on target, but no property on target
                {
                   case Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany:
@@ -1155,18 +1155,15 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                                              ? $"{association.Target.Name}_x_{association.Source.Name}_{association.TargetPropertyName}"
                                              : association.JoinTableName;
 
-                        segments.Add($"UsingEntity(x => x.ToTable(\"{tableMap}\"))");
+                        segments.Add(string.IsNullOrEmpty(association.SourceFKColumnName) && string.IsNullOrEmpty(association.TargetFKColumnName)
+                                        ? $"UsingEntity(x => x.ToTable(\"{tableMap}\"))"
+                                        : BuildManyToManyJoin(association, tableMap));
                      }
                      else
                      {
                         foreignKeys = GetForeignKeys(association, foreignKeyColumns).Select(x => x.Trim('"')).Select(x => $"\"{x}\"").ToArray();
                         if (foreignKeys.Length > 0)
-                        {
-                           if (association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.One || association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne)
-                              segments.Add($"HasForeignKey(\"{association.Dependent.Name}\", {string.Join(", ", foreignKeys)})");
-                           else
-                              segments.Add($"HasForeignKey({string.Join(", ", foreignKeys)})");
-                        }
+                           segments.Add($"HasForeignKey({string.Join(", ", foreignKeys)})");
                      }
 
                      break;
@@ -1220,17 +1217,37 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                   Output(segments);
                }
 
-               if (!string.IsNullOrEmpty(association.TargetFKColumnName))
+               if (foreignKeys.Length > 0 && !string.IsNullOrEmpty(association.TargetFKColumnName))
                {
-                  string fk = association.GetForeignKeyPropertyNames().FirstOrDefault();
-
-                  if (string.IsNullOrEmpty(fk))
-                     fk = association.TargetFKColumnName;
-
-                  string requiredIndicator = association.SourceMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.One ? "?" : string.Empty;
-                  Output($"modelBuilder.Entity<{association.Target.FullName}>().Property<{association.Source.AllIdentityAttributes.First().CLRType}{requiredIndicator}>(\"{fk}\").HasColumnName(\"{association.TargetFKColumnName}\");");
+                  string[] columns = association.TargetFKColumnName.Split(',');
+                  if (columns.Length == foreignKeys.Length)
+                     for (int i = 0; i < columns.Length; i++)
+                        Output($"modelBuilder.Entity<{association.Dependent.FullName}>().Property({foreignKeys[i]}).HasColumnName({QuoteColumnName(columns[i])});");
                }
             }
+         }
+
+         protected static string BuildManyToManyJoin(Association association, string tableName)
+         {
+            string sourceKeys = JoinForeignKeyColumns(association.Source, association.SourceFKColumnName);
+            string targetKeys = JoinForeignKeyColumns(association.Target, association.TargetFKColumnName);
+
+            return "UsingEntity<Dictionary<string, object>>("
+                 + $"right => right.HasOne<{association.Target.FullName}>().WithMany().HasForeignKey({targetKeys}).OnDelete(DeleteBehavior.Cascade),"
+                 + $"left => left.HasOne<{association.Source.FullName}>().WithMany().HasForeignKey({sourceKeys}).OnDelete(DeleteBehavior.Cascade),"
+                 + $"join => join.ToTable(\"{tableName}\"))";
+         }
+
+         private static string JoinForeignKeyColumns(ModelClass principal, string columns)
+         {
+            return string.IsNullOrEmpty(columns)
+                      ? string.Join(", ", principal.AllIdentityAttributes.Select(a => $"\"{principal.Name}_{a.Name}\""))
+                      : string.Join(", ", columns.Split(',').Select(QuoteColumnName));
+         }
+
+         private static string QuoteColumnName(string column)
+         {
+            return "\"" + column.Trim().Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
          }
       }
 

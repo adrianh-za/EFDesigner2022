@@ -2333,6 +2333,18 @@
     <value>Database</value>
     <comment>Category for DomainProperty &apos;IsJSON&apos; on DomainClass &apos;Association&apos;</comment>
   </data>
+  <data name="Sawczyn.EFDesigner.EFModel.Association/SourceFKColumnName.Description" xml:space="preserve">
+    <value>Optional name of column holding foreign key value for this end of the association</value>
+    <comment>Description for DomainProperty &apos;SourceFKColumnName&apos; on DomainClass &apos;Association&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.Association/SourceFKColumnName.DisplayName" xml:space="preserve">
+    <value>End1 Foreign Key Column Name</value>
+    <comment>DisplayName for DomainProperty &apos;SourceFKColumnName&apos; on DomainClass &apos;Association&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.Association/SourceFKColumnName.Category" xml:space="preserve">
+    <value>End 1</value>
+    <comment>Category for DomainProperty &apos;SourceFKColumnName&apos; on DomainClass &apos;Association&apos;</comment>
+  </data>
   <data name="Sawczyn.EFDesigner.EFModel.Association/TargetFKColumnName.Description" xml:space="preserve">
     <value>Optional name of column holding foreign key value for this end of the association</value>
     <comment>Description for DomainProperty &apos;TargetFKColumnName&apos; on DomainClass &apos;Association&apos;</comment>
@@ -2672,18 +2684,6 @@
   <data name="Sawczyn.EFDesigner.EFModel.BidirectionalAssociation/SourceAutoInclude.Category" xml:space="preserve">
     <value>End 1</value>
     <comment>Category for DomainProperty &apos;SourceAutoInclude&apos; on DomainClass &apos;BidirectionalAssociation&apos;</comment>
-  </data>
-  <data name="Sawczyn.EFDesigner.EFModel.BidirectionalAssociation/SourceFKColumnName.Description" xml:space="preserve">
-    <value>Optional name of column holding foreign key value for this end of the association</value>
-    <comment>Description for DomainProperty &apos;SourceFKColumnName&apos; on DomainClass &apos;BidirectionalAssociation&apos;</comment>
-  </data>
-  <data name="Sawczyn.EFDesigner.EFModel.BidirectionalAssociation/SourceFKColumnName.DisplayName" xml:space="preserve">
-    <value>End1 Foreign Key Column Name</value>
-    <comment>DisplayName for DomainProperty &apos;SourceFKColumnName&apos; on DomainClass &apos;BidirectionalAssociation&apos;</comment>
-  </data>
-  <data name="Sawczyn.EFDesigner.EFModel.BidirectionalAssociation/SourceFKColumnName.Category" xml:space="preserve">
-    <value>End 1</value>
-    <comment>Category for DomainProperty &apos;SourceFKColumnName&apos; on DomainClass &apos;BidirectionalAssociation&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.BidirectionalAssociation/BidirectionalSource.Description" xml:space="preserve">
     <value></value>

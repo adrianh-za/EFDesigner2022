@@ -1509,6 +1509,12 @@
             <xsd:documentation>If true, the aggregate will be stored as JSON in the database</xsd:documentation>
           </xsd:annotation>
         </xsd:attribute>
+        <!-- Property: SourceFKColumnName -->
+        <xsd:attribute name="sourceFKColumnName" type="xsd:string" >
+          <xsd:annotation>
+            <xsd:documentation>Optional name of column holding foreign key value for this end of the association</xsd:documentation>
+          </xsd:annotation>
+        </xsd:attribute>
         <!-- Property: TargetFKColumnName -->
         <xsd:attribute name="targetFKColumnName" type="xsd:string" >
           <xsd:annotation>
@@ -1769,12 +1775,6 @@
         <xsd:attribute name="sourceAutoInclude" type="xsd:boolean" >
           <xsd:annotation>
             <xsd:documentation>If true, the property at End2 will be automatically included in queries</xsd:documentation>
-          </xsd:annotation>
-        </xsd:attribute>
-        <!-- Property: SourceFKColumnName -->
-        <xsd:attribute name="sourceFKColumnName" type="xsd:string" >
-          <xsd:annotation>
-            <xsd:documentation>Optional name of column holding foreign key value for this end of the association</xsd:documentation>
           </xsd:annotation>
         </xsd:attribute>
       </xsd:extension>
