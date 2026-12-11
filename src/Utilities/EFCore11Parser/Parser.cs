@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 using EFCore8Parser;
@@ -70,6 +71,10 @@ namespace EFCore11Parser
             // Give OnConfiguring a chance to select the application's actual provider.
             if (context.Database.ProviderName != null)
                return context;
+         }
+         catch (InvalidOperationException ex) when (ex.Message == CoreStrings.NoProviderConfigured)
+         {
+            // EF throws while initializing services if OnConfiguring left the provider unset.
          }
          catch
          {
