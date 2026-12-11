@@ -7,7 +7,9 @@ namespace Ex6_Mvp.Presenters
 {
     public class MainPresenter
     {
-        private IMainView mainView;
+        private readonly IMainView mainView;
+        private IPetRepository repository;
+        private PetView petView;
        
         public MainPresenter(IMainView mainView)
         {
@@ -17,11 +19,16 @@ namespace Ex6_Mvp.Presenters
 
         private void ShowPetsView(object sender, EventArgs e)
         {
-            IPetView view = PetView.GetInstace((MainView)mainView);
+            PetView view = PetView.GetInstace((MainView)mainView);
+            if (ReferenceEquals(petView, view))
+            {
+                view.Show();
+                return;
+            }
 
-            IPetRepository repository = new PetRepository();
-
+            repository ??= new PetRepository();
             new PetPresenter(view, repository);
+            petView = view;
         }
     }
 }

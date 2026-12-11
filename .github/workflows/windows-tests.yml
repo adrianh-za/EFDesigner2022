@@ -55,12 +55,14 @@ jobs:
           name: dsl-test-results
           path: TestResults/*.trx
 
-      - name: Build the EF Core 11 parser and sample
+      - name: Build the EF Core 11 parser, sample and import fixture
         shell: pwsh
         run: |
           dotnet build src/Utilities/EFCore11Parser/EFCore11Parser.csproj --configuration Release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet build src/Examples/EFCore/Ex7_WebApi/Ex7_WebApi.csproj --configuration Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build src/Testing/EFCore11Import/EFCore11Import.csproj --configuration Release
 
       - name: Verify EF Core 11 import and the SQLite sample
         shell: pwsh

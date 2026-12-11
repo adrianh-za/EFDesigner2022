@@ -98,7 +98,6 @@ namespace Ex2_ModelOne2One
       /// <summary>
       /// Required
       /// </summary>
-      [NotMapped]
       public virtual global::Ex2_ModelOne2One.Person Person { get; set; }
 
    }

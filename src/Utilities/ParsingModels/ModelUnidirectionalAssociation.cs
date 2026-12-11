@@ -91,6 +91,10 @@ namespace ParsingModels
       /// </summary>
       public string ForeignKeyColumnName { get; set; }
       /// <summary>
+      /// Gets or sets the name of the join table, if any.
+      /// </summary>
+      public string JoinTableName { get; set; }
+      /// <summary>
       /// Gets or sets the target role.
       /// </summary>
       public AssociationRole TargetRole { get; set; } = AssociationRole.NotSet;

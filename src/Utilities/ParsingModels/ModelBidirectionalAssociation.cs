@@ -26,11 +26,6 @@ namespace ParsingModels
       /// </summary>
       public string SourceDescription { get; set; }
       /// <summary>
-      /// Gets or sets the name of the join table, if any.
-      /// </summary>
-      public string JoinTableName { get; set; }
-
-      /// <summary>
       /// Gets or sets the name of the column in the join table that references the source.
       /// </summary>
       public string End1ColumnName { get; set; }

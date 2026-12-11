@@ -24,32 +24,13 @@ namespace Ex6_Mvp._Repositories
 
         public PetRepository()
         {
-          
-
             using (EFPetDb db = new EFPetDb())
             {
-                
-                //if (!db.Database.Exists())
-                //{
-                    //Initalises just first time
-                    DeleteandSeed();
-                //}
-            }
-        }
-
-        public void DeleteandSeed()
-        {
-            using (EFPetDb db = new EFPetDb())
-            {
-                //Reset Database
-                db.Database.EnsureDeleted();
-                Console.WriteLine("Deleted DB\r\n");
-                
                 db.Database.EnsureCreated();
-                Console.WriteLine("Created DB\r\n");
-
+                // EntityFilesystem can report creation again after an application restart.
+                if (!db.HasSavedPets)
+                    SeedData(db);
             }
-            SeedData();
         }
 
         public class Logger
@@ -59,43 +40,30 @@ namespace Ex6_Mvp._Repositories
                 Console.WriteLine("EF Message: {0} ", message);
             }
         }
-        void SeedData()
+        private static void SeedData(EFPetDb db)
         {
-            using (EFPetDb db = new EFPetDb())
+            List<Pet> pets = new List<Pet>
             {
-                List<Pet> Pets = new List<Pet>
-                {
-                    new Pet{Name= "Buttons", Type = "Dog", Colour = "White"},
-                    new Pet{Name= "Coda", Type = "Cat", Colour = "Multicolor"},
-                    new Pet{Name= "Merlin", Type = "Parrot", Colour = "Green-Yellow"},
-                    new Pet{Name= "Nina", Type = "Turtle", Colour = "Dark Gray"},
-                    new Pet{Name= "Luna", Type = "Rabbit", Colour = "White"},
-                    new Pet{Name= "Domino", Type = "Hamster", Colour = "Orange"},
-                    new Pet{Name= "Lucy", Type = "Monkey", Colour = "Brown"},
-                    new Pet{Name= "Daysi", Type = "Horse", Colour = "White"},
-                    new Pet{Name= "Zoe", Type = "Snake", Colour = "Yellow white"},
-                    new Pet{Name= "Max", Type = "Budgie", Colour = "Yellow"},
-                    new Pet{Name= "Charlie", Type = "Mouse", Colour = "White"},
-                    new Pet{Name= "Rocky", Type = "Squirrel", Colour = "Brown-Orange"},
-                    new Pet{Name= "Leo", Type = "Dog", Colour = "White-Black"},
-                    new Pet{Name= "Loki", Type = "Cat", Colour = "Black"},
-                    new Pet{Name= "Jasper", Type = "Dog", Colour = "Silver"},
-                    
-                };
+                new Pet{Name= "Buttons", Type = "Dog", Colour = "White"},
+                new Pet{Name= "Coda", Type = "Cat", Colour = "Multicolor"},
+                new Pet{Name= "Merlin", Type = "Parrot", Colour = "Green-Yellow"},
+                new Pet{Name= "Nina", Type = "Turtle", Colour = "Dark Gray"},
+                new Pet{Name= "Luna", Type = "Rabbit", Colour = "White"},
+                new Pet{Name= "Domino", Type = "Hamster", Colour = "Orange"},
+                new Pet{Name= "Lucy", Type = "Monkey", Colour = "Brown"},
+                new Pet{Name= "Daysi", Type = "Horse", Colour = "White"},
+                new Pet{Name= "Zoe", Type = "Snake", Colour = "Yellow white"},
+                new Pet{Name= "Max", Type = "Budgie", Colour = "Yellow"},
+                new Pet{Name= "Charlie", Type = "Mouse", Colour = "White"},
+                new Pet{Name= "Rocky", Type = "Squirrel", Colour = "Brown-Orange"},
+                new Pet{Name= "Leo", Type = "Dog", Colour = "White-Black"},
+                new Pet{Name= "Loki", Type = "Cat", Colour = "Black"},
+                new Pet{Name= "Jasper", Type = "Dog", Colour = "Silver"},
+            };
 
-                foreach (Pet p in Pets)
-                {
-                    Pet pet = new Pet(); 
-                    pet.Name = p.Name;
-                    pet.Type = p.Type;
-                    pet.Colour = p.Colour;
-
-                    db.Pets.Add(pet);
-                    Console.WriteLine($"Added Pet: {pet.Name}");
-                }
-                db.SaveChanges();
-                Console.WriteLine("Saved seed data to Db ok");
-            }
+            db.Pets.AddRange(pets);
+            db.SaveChanges();
+            Console.WriteLine("Saved seed data to Db ok");
         }
 
 

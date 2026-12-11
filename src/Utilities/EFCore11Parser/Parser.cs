@@ -140,7 +140,8 @@ namespace EFCore11Parser
 
 
          result.UnidirectionalAssociations = GetUnidirectionalAssociations(entityType);
-         result.BidirectionalAssociations = GetBidirectionalAssociations(entityType);
+         GetDirectBidirectionalAssociations(entityType, result.BidirectionalAssociations);
+         GetSkipAssociations(entityType, result);
 
          return result;
       }
@@ -173,17 +174,14 @@ namespace EFCore11Parser
 
       private ModelProperty ProcessProperty(IProperty propertyData, IEntityType entityType, ModelRoot modelRoot)
       {
-         Type type = propertyData.ClrType;
+         Type type = Nullable.GetUnderlyingType(propertyData.ClrType) ?? propertyData.ClrType;
 
          List<CustomAttributeData> attributes = propertyData.PropertyInfo?.CustomAttributes.ToList() ?? new List<CustomAttributeData>();
 
          ModelProperty result = new ModelProperty();
 
          if (type.IsEnum)
-            ProcessEnum(propertyData.ClrType, modelRoot);
-
-         if (type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(Nullable<>)))
-            type = type.GetGenericArguments()[0];
+            ProcessEnum(type, modelRoot);
 
          result.TypeName = type.IsEnum
                               ? type.FullName
@@ -252,12 +250,12 @@ namespace EFCore11Parser
             association.TargetClassNamespace = targetType.Namespace;
 
             // the property in the source class (referencing the target class)
-            association.TargetPropertyTypeName = navigationProperty.PropertyInfo.PropertyType.Unwrap().Name;
+            association.TargetPropertyTypeName = navigationProperty.ClrType.Unwrap().Name;
             association.TargetPropertyName = navigationProperty.Name;
-            association.TargetMultiplicity = ConvertMultiplicity(navigationProperty.GetTargetMultiplicity());
+            association.TargetMultiplicity = GetMultiplicity(navigationProperty.ForeignKey, navigationProperty.IsOnDependent);
 
             // the property in the target class (referencing the source class)
-            association.SourceMultiplicity = ConvertMultiplicity(navigationProperty.GetSourceMultiplicity());
+            association.SourceMultiplicity = GetMultiplicity(navigationProperty.ForeignKey, !navigationProperty.IsOnDependent);
 
             MapForeignKey(association, navigationProperty.ForeignKey);
             association.SourceRole = navigationProperty.IsOnDependent ? AssociationRole.Dependent : AssociationRole.Principal;
@@ -269,51 +267,57 @@ namespace EFCore11Parser
          return result;
       }
 
-      private List<ModelBidirectionalAssociation> GetBidirectionalAssociations(IEntityType entityType)
+      private static Multiplicity GetMultiplicity(IForeignKey foreignKey, bool pointsToPrincipal)
       {
-         List<ModelBidirectionalAssociation> result = new List<ModelBidirectionalAssociation>();
+         if (pointsToPrincipal)
+            return foreignKey.IsRequired ? Multiplicity.One : Multiplicity.ZeroOne;
 
-         GetDirectBidirectionalAssociations(entityType, result);
-         GetSkipBidirectionalAssociations(entityType, result);
+         if (!foreignKey.IsUnique)
+            return Multiplicity.ZeroMany;
 
-         return result;
+         return foreignKey.IsRequiredDependent ? Multiplicity.One : Multiplicity.ZeroOne;
       }
 
-      private static void GetSkipBidirectionalAssociations(IEntityType entityType, List<ModelBidirectionalAssociation> result)
+      private static void GetSkipAssociations(IEntityType entityType, ModelClass modelClass)
       {
-         foreach (ISkipNavigation navigationProperty in entityType.GetDeclaredSkipNavigations())
+         foreach (ISkipNavigation navigationProperty in entityType.GetDeclaredSkipNavigations().Where(n => !n.IsShadowProperty()))
          {
-            ModelBidirectionalAssociation association = new ModelBidirectionalAssociation();
+            ISkipNavigation inverse = navigationProperty.Inverse;
+            ModelUnidirectionalAssociation association;
+
+            if (inverse == null || inverse.IsShadowProperty())
+            {
+               association = new ModelUnidirectionalAssociation();
+               modelClass.UnidirectionalAssociations.Add(association);
+            }
+            else
+            {
+               var bidirectional = new ModelBidirectionalAssociation
+               {
+                  SourcePropertyTypeName = inverse.ClrType.Unwrap().Name,
+                  SourcePropertyName = inverse.Name,
+                  End1ColumnName = GetForeignKeyColumns(navigationProperty.ForeignKey),
+                  End2ColumnName = GetForeignKeyColumns(inverse.ForeignKey)
+               };
+               association = bidirectional;
+               modelClass.BidirectionalAssociations.Add(bidirectional);
+            }
 
             Type sourceType = entityType.ClrType.Unwrap();
             association.SourceClassName = sourceType.Name;
             association.SourceClassNamespace = sourceType.Namespace;
+            association.SourceMultiplicity = Multiplicity.ZeroMany;
+            association.SourceRole = AssociationRole.NotApplicable;
 
             Type targetType = navigationProperty.TargetEntityType.ClrType.Unwrap();
             association.TargetClassName = targetType.Name;
             association.TargetClassNamespace = targetType.Namespace;
-
-            ISkipNavigation inverse = navigationProperty.Inverse;
-
-            // the property in the source class (referencing the target class)
-            association.TargetPropertyTypeName = navigationProperty.PropertyInfo.PropertyType.Unwrap().Name;
+            association.TargetPropertyTypeName = navigationProperty.ClrType.Unwrap().Name;
             association.TargetPropertyName = navigationProperty.Name;
             association.TargetMultiplicity = Multiplicity.ZeroMany;
-
-
-            // the property in the target class (referencing the source class)
-            association.SourcePropertyTypeName = inverse.PropertyInfo.PropertyType.Unwrap().Name;
-            association.SourcePropertyName = inverse.Name;
-            association.SourceMultiplicity = Multiplicity.ZeroMany;
-
-
-            association.SourceRole = AssociationRole.NotApplicable;
             association.TargetRole = AssociationRole.NotApplicable;
 
             association.JoinTableName = navigationProperty.JoinEntityType.GetTableName();
-            association.End1ColumnName = GetForeignKeyColumns(navigationProperty.ForeignKey);
-            association.End2ColumnName = GetForeignKeyColumns(inverse.ForeignKey);
-            result.Add(association);
          }
       }
 
@@ -334,15 +338,15 @@ namespace EFCore11Parser
             INavigation inverse = navigationProperty.Inverse;
 
             // the property in the source class (referencing the target class)
-            association.TargetPropertyTypeName = navigationProperty.PropertyInfo.PropertyType.Unwrap().Name;
+            association.TargetPropertyTypeName = navigationProperty.ClrType.Unwrap().Name;
             association.TargetPropertyName = navigationProperty.Name;
-            association.TargetMultiplicity = ConvertMultiplicity(navigationProperty.GetTargetMultiplicity());
+            association.TargetMultiplicity = GetMultiplicity(navigationProperty.ForeignKey, navigationProperty.IsOnDependent);
 
 
             // the property in the target class (referencing the source class)
-            association.SourcePropertyTypeName = inverse.PropertyInfo.PropertyType.Unwrap().Name;
+            association.SourcePropertyTypeName = inverse.ClrType.Unwrap().Name;
             association.SourcePropertyName = inverse.Name;
-            association.SourceMultiplicity = ConvertMultiplicity(navigationProperty.GetSourceMultiplicity());
+            association.SourceMultiplicity = GetMultiplicity(navigationProperty.ForeignKey, !navigationProperty.IsOnDependent);
 
 
             MapForeignKey(association, navigationProperty.ForeignKey);

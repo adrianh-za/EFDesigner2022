@@ -95,7 +95,6 @@ namespace Ex2_ModelOne2One
        * Navigation properties
        *************************************************************************/
 
-      [NotMapped]
       public virtual global::Ex2_ModelOne2One.Address Address { get; set; }
 
    }
