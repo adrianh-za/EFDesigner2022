@@ -28,6 +28,8 @@ Working on publishing...
 
 Model and generate code for both Entity Framework v6.x and Entity Framework Core 2 through 8.
 
+Import compiled `DbContext` models from EF6 and EF Core 5 through 11.
+
 **[Install with NuGet](https://docs.microsoft.com/en-us/visualstudio/ide/finding-and-using-visual-studio-extensions) from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=michaelsawczyn.EFDesigner2022)** 
 
 **Complete documentation in the [project's documentation site](https://msawczyn.github.io/EFDesigner/)**

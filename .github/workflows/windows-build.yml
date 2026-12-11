@@ -61,13 +61,13 @@ jobs:
               throw "Built VSIX version '$version' does not match '$expectedVersion'."
             }
 
-            foreach ($parser in @('EF6', 'EFCore5', 'EFCore6', 'EFCore7', 'EFCore8', 'EFCore11')) {
+            foreach ($parser in @('EF6', 'EFCore5', 'EFCore6', 'EFCore7', 'EFCore8', 'EFCore9', 'EFCore10', 'EFCore11')) {
               $entry = $archive.GetEntry("Parsers/${parser}Parser.exe")
               if ($null -eq $entry -or $entry.Length -eq 0) {
                 throw "The VSIX is missing the $parser parser."
               }
             }
-            Write-Host "Verified VSIX $version and all six parser executables."
+            Write-Host "Verified VSIX $version and all eight parser executables."
           } finally {
             $archive.Dispose()
           }

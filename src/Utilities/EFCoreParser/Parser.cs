@@ -15,7 +15,7 @@ using ParsingModels;
 
 #pragma warning disable IDE0017 // Simplify object initialization
 
-namespace EFCore11Parser
+namespace EFCoreParser
 {
    internal sealed class Parser : ParserBase, IDisposable
    {

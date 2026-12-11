@@ -59,6 +59,8 @@ namespace Sawczyn.EFDesigner.EFModel
                new KeyValuePair<string, string>("EF Core 6", @"Parsers\EFCore6Parser.exe"),
                new KeyValuePair<string, string>("EF Core 7", @"Parsers\EFCore7Parser.exe"),
                new KeyValuePair<string, string>("EF Core 8", @"Parsers\EFCore8Parser.exe"),
+               new KeyValuePair<string, string>("EF Core 9", @"Parsers\EFCore9Parser.exe"),
+               new KeyValuePair<string, string>("EF Core 10", @"Parsers\EFCore10Parser.exe"),
                new KeyValuePair<string, string>("EF Core 11", @"Parsers\EFCore11Parser.exe")
             };
 
