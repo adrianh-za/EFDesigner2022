@@ -120,7 +120,11 @@ namespace Ex2_ModelOne2One
          modelBuilder.Entity<global::Ex2_ModelOne2One.Address>()
                      .Property(t => t.AddressId)
                      .IsRequired()
-                     .HasDatabaseGeneratedOption(DatabaseGeneratedOption.Identity);
+                     .HasDatabaseGeneratedOption(DatabaseGeneratedOption.None);
+         modelBuilder.Entity<global::Ex2_ModelOne2One.Address>()
+                     .HasRequired(x => x.Person)
+                     .WithOptional(x => x.Address)
+                     .WillCascadeOnDelete(false);
 
          modelBuilder.Entity<global::Ex2_ModelOne2One.Person>()
                      .ToTable("People")

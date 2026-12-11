@@ -14,6 +14,7 @@ namespace Ex6_Mvp
         public static string DatabaseName = "EFPetDb"; // Will create folder \bin\my_local_db and tables.json files
         private static string SchemaVersion = "1.0"; // Update this version when schema changes
         private static string VersionFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, DatabaseName, "schema_version.txt");
+        internal bool HasSavedPets => File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, DatabaseName, "Pets.json"));
 
 
         partial void CustomInit(DbContextOptionsBuilder optionsBuilder)

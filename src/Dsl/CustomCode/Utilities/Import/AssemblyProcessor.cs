@@ -508,6 +508,13 @@ namespace Sawczyn.EFDesigner.EFModel
                   existing.Source.ModelRoot.ExposeForeignKeys = true;
                }
 
+               if (!string.IsNullOrEmpty(data.JoinTableName))
+                  existing.JoinTableName = data.JoinTableName;
+               if (!string.IsNullOrEmpty(data.End1ColumnName))
+                  existing.SourceFKColumnName = data.End1ColumnName;
+               if (!string.IsNullOrEmpty(data.End2ColumnName))
+                  existing.TargetFKColumnName = data.End2ColumnName;
+
                continue;
             }
 
@@ -524,7 +531,9 @@ namespace Sawczyn.EFDesigner.EFModel
             elementLink.TargetSummary = data.TargetSummary;
             elementLink.TargetDescription = data.TargetDescription;
             elementLink.FKPropertyName = data.ForeignKey;
-            elementLink.TargetFKColumnName = data.ForeignKeyColumnName;
+            elementLink.SourceFKColumnName = data.End1ColumnName;
+            elementLink.TargetFKColumnName = data.End2ColumnName ?? data.ForeignKeyColumnName;
+            elementLink.JoinTableName = data.JoinTableName;
             elementLink.SourceRole = ConvertRole(data.SourceRole);
             elementLink.TargetRole = ConvertRole(data.TargetRole);
 

@@ -10842,6 +10842,23 @@ namespace Sawczyn.EFDesigner.EFModel
 	            }
 	         }
 	      }
+	      // SourceFKColumnName
+	      if (!serializationContext.Result.Failed)
+	      {
+	         string attribSourceFKColumnName = EFModelSerializationHelper.Instance.ReadAttribute(serializationContext, element, reader, "sourceFKColumnName");
+	         if (attribSourceFKColumnName != null)
+	         {
+	            global::System.String valueOfSourceFKColumnName;
+	            if (DslModeling::SerializationUtilities.TryGetValue<global::System.String>(serializationContext, attribSourceFKColumnName, out valueOfSourceFKColumnName))
+	            {
+	               instanceOfAssociation.SourceFKColumnName = valueOfSourceFKColumnName;
+	            }
+	            else
+	            {   // Invalid property value, ignored.
+	               EFModelSerializationBehaviorSerializationMessages.IgnoredPropertyValue(serializationContext, reader, "sourceFKColumnName", typeof(global::System.String), attribSourceFKColumnName);
+	            }
+	         }
+	      }
 	      // TargetFKColumnName
 	      if (!serializationContext.Result.Failed)
 	      {
@@ -11496,6 +11513,17 @@ namespace Sawczyn.EFDesigner.EFModel
 	            {   // No need to write the value out if it's the same as default value.
 	               EFModelSerializationHelper.Instance.WriteAttributeString(serializationContext, element, writer, "isJSON", serializedPropValue);
 	            }
+	         }
+	      }
+	      // SourceFKColumnName
+	      if (!serializationContext.Result.Failed)
+	      {
+	         global::System.String propValue = instanceOfAssociation.SourceFKColumnName;
+	         if (!serializationContext.Result.Failed)
+	         {
+	            if (!string.IsNullOrEmpty(propValue))
+	               EFModelSerializationHelper.Instance.WriteAttributeString(serializationContext, element, writer, "sourceFKColumnName", propValue);
+
 	         }
 	      }
 	      // TargetFKColumnName
@@ -15128,23 +15156,6 @@ namespace Sawczyn.EFDesigner.EFModel
 	            }
 	         }
 	      }
-	      // SourceFKColumnName
-	      if (!serializationContext.Result.Failed)
-	      {
-	         string attribSourceFKColumnName = EFModelSerializationHelper.Instance.ReadAttribute(serializationContext, element, reader, "sourceFKColumnName");
-	         if (attribSourceFKColumnName != null)
-	         {
-	            global::System.String valueOfSourceFKColumnName;
-	            if (DslModeling::SerializationUtilities.TryGetValue<global::System.String>(serializationContext, attribSourceFKColumnName, out valueOfSourceFKColumnName))
-	            {
-	               instanceOfBidirectionalAssociation.SourceFKColumnName = valueOfSourceFKColumnName;
-	            }
-	            else
-	            {   // Invalid property value, ignored.
-	               EFModelSerializationBehaviorSerializationMessages.IgnoredPropertyValue(serializationContext, reader, "sourceFKColumnName", typeof(global::System.String), attribSourceFKColumnName);
-	            }
-	         }
-	      }
 	   }
 	
 	   #region TryCreateInstance & TryCreateDerivedInstance
@@ -15753,17 +15764,6 @@ namespace Sawczyn.EFDesigner.EFModel
 	         if (!serializationContext.Result.Failed)
 	         {
 	            EFModelSerializationHelper.Instance.WriteAttributeString(serializationContext, element, writer, "sourceAutoInclude", serializedPropValue);
-	         }
-	      }
-	      // SourceFKColumnName
-	      if (!serializationContext.Result.Failed)
-	      {
-	         global::System.String propValue = instanceOfBidirectionalAssociation.SourceFKColumnName;
-	         if (!serializationContext.Result.Failed)
-	         {
-	            if (!string.IsNullOrEmpty(propValue))
-	               EFModelSerializationHelper.Instance.WriteAttributeString(serializationContext, element, writer, "sourceFKColumnName", propValue);
-	
 	         }
 	      }
 	   }

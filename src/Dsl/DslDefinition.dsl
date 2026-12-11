@@ -1420,6 +1420,11 @@
             <ExternalTypeMoniker Name="/System/Boolean" />
           </Type>
         </DomainProperty>
+        <DomainProperty Id="695d0645-c6d9-416a-bc18-7967f8339ced" Description="Optional name of column holding foreign key value for this end of the association" Name="SourceFKColumnName" DisplayName="End1 Foreign Key Column Name" Category="End 1">
+          <Type>
+            <ExternalTypeMoniker Name="/System/String" />
+          </Type>
+        </DomainProperty>
         <DomainProperty Id="33c1f80e-1661-4666-9112-918463abc4ec" Description="Optional name of column holding foreign key value for this end of the association" Name="TargetFKColumnName" DisplayName="End2 Foreign Key Column Name" Category="End 2">
           <Type>
             <ExternalTypeMoniker Name="/System/String" />
@@ -1621,11 +1626,6 @@
         <DomainProperty Id="395328e3-aaf0-4b71-8982-c4e1435506d7" Description="If true, the property at End2 will be automatically included in queries" Name="SourceAutoInclude" DisplayName="End1 Auto Include" Category="End 1">
           <Type>
             <ExternalTypeMoniker Name="/System/Boolean" />
-          </Type>
-        </DomainProperty>
-        <DomainProperty Id="695d0645-c6d9-416a-bc18-7967f8339ced" Description="Optional name of column holding foreign key value for this end of the association" Name="SourceFKColumnName" DisplayName="End1 Foreign Key Column Name" Category="End 1">
-          <Type>
-            <ExternalTypeMoniker Name="/System/String" />
           </Type>
         </DomainProperty>
       </Properties>
@@ -2336,6 +2336,9 @@
           <XmlPropertyData XmlName="isJSON">
             <DomainPropertyMoniker Name="Association/IsJSON" />
           </XmlPropertyData>
+          <XmlPropertyData XmlName="sourceFKColumnName">
+            <DomainPropertyMoniker Name="Association/SourceFKColumnName" />
+          </XmlPropertyData>
           <XmlPropertyData XmlName="targetFKColumnName">
             <DomainPropertyMoniker Name="Association/TargetFKColumnName" />
           </XmlPropertyData>
@@ -2872,9 +2875,6 @@
           </XmlPropertyData>
           <XmlPropertyData XmlName="sourceAutoInclude">
             <DomainPropertyMoniker Name="BidirectionalAssociation/SourceAutoInclude" />
-          </XmlPropertyData>
-          <XmlPropertyData XmlName="sourceFKColumnName">
-            <DomainPropertyMoniker Name="BidirectionalAssociation/SourceFKColumnName" />
           </XmlPropertyData>
         </ElementData>
       </XmlClassData>

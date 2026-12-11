@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Data.Entity;
 using System.Data.Entity.Validation;
 using System.Drawing;
 using System.Globalization;
@@ -90,8 +91,11 @@ namespace Ex2_ModelOne2One
                throw raise;
             }
 
-            //Read it back
-            var items = context.People;
+         }
+
+         using (EFModelOne2One context = new EFModelOne2One())
+         {
+            var items = context.People.Include(person => person.Address);
 
             foreach (var x in items)
             {
