@@ -1,3 +1,6 @@
+4.2.9
+   - Added support for reverse engineering EF Core 11 assemblies.
+
 4.2.8
    - Better handling of N-N relations in assembly parser
    - Better detection of principal/dependent roles in assembly parser

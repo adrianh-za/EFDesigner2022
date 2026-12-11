@@ -1,40 +1,43 @@
-// WebApi And Client
+using Ex1_ModelPerson;
+using Ex7_WebApi;
 
-// Basic HTTP APIs Microservice on Server
-// --------------------------------------
-// At the simplest end, we now have basic HTTP APIs:
-// you make a request to a URI, and it responds with data, hopefully in the format you requested (JSON, XML, etc.).
-// This includes APIs that strictly conform with the ReST architectural style,
-// but also simple “CRUD-over-HTTP” APIs that just use GET, PUT, POST and DELETE requests to retrieve, store and manage data.
-// These APIs can apply security using any of the available HTTP authentication options,
-// and can be made secure simply by applying SSL/TLS to the connection.
-// For basic SOAP-over-HTTP or SOAP-over-TCP request/response WCF applications, an HTTP API is a good potential alternative.
+using Microsoft.EntityFrameworkCore;
 
-// HTTP APIs created with .NET Core 2.x can be documented using Swagger,
-// which includes the ability to read the API metadata from a known endpoint and generate client library code.
-
-var builder = WebApplication.CreateBuilder(args);
-
-// Add services to the container.
-
-builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-
-var app = builder.Build();
-
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+if (args is ["--sqlserver-smoke"])
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+   if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("EFDESIGNER_SQLSERVER")))
+      throw new InvalidOperationException("Set EFDESIGNER_SQLSERVER to a disposable, migrated database.");
+
+   await using var db = new CatalogContext(new DbContextOptions<CatalogContext>());
+   var author = new Author { Name = Guid.NewGuid().ToString() };
+   author.Books.Add(new Book { Code = "EFD", Edition = Guid.NewGuid().ToString("N") });
+   db.Authors.Add(author);
+   await db.SaveChangesAsync();
+   db.ChangeTracker.Clear();
+
+   var saved = await db.Authors.Include(a => a.Books).SingleAsync(a => a.Id == author.Id);
+   if (saved.Name != author.Name || saved.Books.Single().Code != "EFD")
+      throw new InvalidOperationException("SQL Server write/read verification failed.");
+   return;
 }
 
-app.UseHttpsRedirection();
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<PersonModel>();
+var app = builder.Build();
 
-app.UseAuthorization();
+await using (var scope = app.Services.CreateAsyncScope())
+{
+   await scope.ServiceProvider.GetRequiredService<PersonModel>().Database.EnsureCreatedAsync();
+}
 
-app.MapControllers();
+app.MapGet("/people", (PersonModel db) => db.People.OrderBy(person => person.Id).ToListAsync());
+app.MapPost("/people", async (Person person, PersonModel db) =>
+{
+   db.People.Add(person);
+   await db.SaveChangesAsync();
+   return Results.Created($"/people/{person.Id}", person);
+});
+app.MapGet("/people/{id:long}", async (long id, PersonModel db) =>
+   await db.People.FindAsync(id) is { } person ? Results.Ok(person) : Results.NotFound());
 
-app.Run();
+await app.RunAsync();

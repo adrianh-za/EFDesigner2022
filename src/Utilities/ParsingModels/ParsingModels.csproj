@@ -45,10 +45,4 @@
      <Compile Include="..\..\GlobalSuppressions.cs" Link="GlobalSuppressions.cs" />
    </ItemGroup>
 
-   <ItemGroup>
-     <PackageReference Include="Microsoft.VisualStudio.RpcContracts" Version="17.3.19" />
-     <PackageReference Include="Microsoft.VisualStudio.Threading" Version="17.3.44" />
-     <PackageReference Include="StreamJsonRpc" Version="2.12.27" />
-   </ItemGroup>
-
 </Project>

@@ -37,7 +37,6 @@
     <DefineConstants>DEBUG;TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
-    <CopyVsixExtensionFiles>False</CopyVsixExtensionFiles>
     <NoWarn>CS1762,VSTHRD001,MSB3277,IDE0005</NoWarn>
     <PlatformTarget>x64</PlatformTarget>
     <DocumentationFile>bin\Debug\Sawczyn.EFDesigner.EFModel.DslPackage.xml</DocumentationFile>
@@ -48,7 +47,7 @@
     <OutputPath>bin\Release\</OutputPath>
     <DefineConstants>TRACE</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
+    <WarningLevel>3</WarningLevel>
     <NoWarn>CS1762;VSTHRD001;MSB3277</NoWarn>
     <DocumentationFile>bin\Release\Sawczyn.EFDesigner.EFModel.DslPackage.xml</DocumentationFile>
   </PropertyGroup>
@@ -91,9 +90,6 @@
     <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.3.32804.24" ExcludeAssets="runtime">
       <IncludeAssets>compile; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.VisualStudio.Modeling.Sdk" Version="17.3.32803.143" />
-    <PackageReference Include="Microsoft.VisualStudio.Modeling.Sdk.Diagrams" Version="17.3.32803.143" />
-    <PackageReference Include="Microsoft.VisualStudio.Modeling.Sdk.Shell" Version="17.3.32804.24" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="PresentationCore" />
@@ -256,6 +252,9 @@
       <IncludeInVSIX>true</IncludeInVSIX>
     </Content>
     <Content Include="Parsers\EFCore8Parser.exe">
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="Parsers\EFCore11Parser.exe">
       <IncludeInVSIX>true</IncludeInVSIX>
     </Content>
     <Content Include="Resources\Commands.png" />
@@ -467,6 +466,8 @@ dotnet publish -c $(ConfigurationName) --nologo --self-contained -o "$(ProjectDi
 dotnet publish -c $(ConfigurationName) --nologo --self-contained -o "$(ProjectDir)Parsers" /p:DeployOnBuild=true /p:PublishProfile=FolderProfile "$(SolutionDir)Utilities\EFCore6Parser\EFCore6Parser.csproj"
 dotnet publish -c $(ConfigurationName) --nologo --self-contained -o "$(ProjectDir)Parsers" /p:DeployOnBuild=true /p:PublishProfile=FolderProfile "$(SolutionDir)Utilities\EFCore7Parser\EFCore7Parser.csproj"
 dotnet publish -c $(ConfigurationName) --nologo --self-contained -o "$(ProjectDir)Parsers" /p:DeployOnBuild=true /p:PublishProfile=FolderProfile "$(SolutionDir)Utilities\EFCore8Parser\EFCore8Parser.csproj"
+dotnet publish -c $(ConfigurationName) --nologo -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$(ProjectDir)Parsers" "$(SolutionDir)Utilities\EFCore11Parser\EFCore11Parser.csproj"
+if errorlevel 1 exit /b %errorlevel%
 if "$(ConfigurationName)"=="Release" del "$(ProjectDir)Parsers\*.pdb
 </PreBuildEvent>
   </PropertyGroup>
@@ -504,13 +505,13 @@ if "$(ConfigurationName)"=="Release" del "$(ProjectDir)Parsers\*.pdb
     <PackageReference Include="System.Security.Cryptography.X509Certificates">
       <Version>4.3.2</Version>
     </PackageReference>
-    <PackageReference Include="Microsoft.VisualStudio.Modeling.Sdk" Version="17.0.31902.203" />
-    <PackageReference Include="Microsoft.VisualStudio.Modeling.Sdk.Diagrams" Version="17.0.31902.203" />
+    <PackageReference Include="Microsoft.VisualStudio.Modeling.Sdk" Version="17.3.32803.143" />
+    <PackageReference Include="Microsoft.VisualStudio.Modeling.Sdk.Diagrams" Version="17.3.32803.143" />
     <PackageReference Include="Microsoft.VisualStudio.TextTemplating" Version="17.3.32803.143" />
     <PackageReference Include="Microsoft.VisualStudio.TextTemplating.Interfaces.10.0" Version="17.0.32112.339" />
     <PackageReference Include="Microsoft.VisualStudio.TextTemplating.Interfaces.11.0" Version="17.0.32112.339" />
     <PackageReference Include="Microsoft.VisualStudio.TextTemplating.Modeling" Version="17.3.32804.24" />
-    <PackageReference Include="Microsoft.VisualStudio.Modeling.Sdk.Shell" Version="17.0.31902.203" />
+    <PackageReference Include="Microsoft.VisualStudio.Modeling.Sdk.Shell" Version="17.3.32804.24" />
   </ItemGroup>
   <ItemGroup />
 </Project>

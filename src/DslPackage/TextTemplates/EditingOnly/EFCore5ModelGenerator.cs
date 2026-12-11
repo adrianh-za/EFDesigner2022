@@ -13,7 +13,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
    public partial class GeneratedTextTransformation
    {
       #region Template
-      // EFDesigner v4.2.8.1
+      // EFDesigner v4.2.9.0
       // Copyright (c) 2017-2023 Michael Sawczyn
       // https://github.com/msawczyn/EFDesigner
 
@@ -673,12 +673,12 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
             if (association.SourceMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany && association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany)
             {
                string targetFKs = string.IsNullOrEmpty(association.TargetFKColumnName)
-                                     ? string.Join(", ", association.Target.IdentityAttributes.Select(a => $"\"{association.Target.Name}_{a.Name}\""))
-                                     : "\"" + association.TargetFKColumnName + "\"";
+                                     ? string.Join(", ", association.Target.AllIdentityAttributes.Select(a => $"\"{association.Target.Name}_{a.Name}\""))
+                                     : JoinForeignKeyColumns(association.TargetFKColumnName);
 
                string sourceFKs = string.IsNullOrEmpty(association.SourceFKColumnName)
-                                     ? string.Join(", ", association.Source.IdentityAttributes.Select(a => $"\"{association.Source.Name}_{a.Name}\""))
-                                     : "\"" + association.SourceFKColumnName + "\"";
+                                     ? string.Join(", ", association.Source.AllIdentityAttributes.Select(a => $"\"{association.Source.Name}_{a.Name}\""))
+                                     : JoinForeignKeyColumns(association.SourceFKColumnName);
 
                string joinTable = string.IsNullOrEmpty(association.JoinTableName)
                                      ? $"{association.Target.Name}_x_{association.Source.Name}"
@@ -754,7 +754,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                         Output(segments);
 
                         segments.Clear();
-                        segments.Add($"{baseSegment}.Navigation(p => p.association.TargetPropertyName).IsRequired()");
+                        segments.Add($"{baseSegment}.Navigation(p => p.{association.TargetPropertyName}).IsRequired()");
                         Output(segments);
 
                         break;
@@ -771,6 +771,13 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                      }
                }
             }
+         }
+
+         private static string JoinForeignKeyColumns(string columns)
+         {
+            return string.Join(", ", columns.Split(',')
+                                             .Select(column => column.Trim().Replace("\\", "\\\\").Replace("\"", "\\\""))
+                                             .Select(column => $"\"{column}\""));
          }
 
          private string WriteAggregateTargetConfiguration(Association association, List<Association> visited, int depth)
