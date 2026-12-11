@@ -20,6 +20,47 @@ function Read-ImportedModel([string]$contextName, [string]$inputAssembly = $samp
     Get-Content -LiteralPath $json -Raw | ConvertFrom-Json
 }
 
+function Test-RegeneratedRelationships([string]$json) {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+    $installation = & $vswhere -latest -version '[18.12,19.0)' -property installationPath
+    $transform = Join-Path $installation 'Common7/IDE/TextTransform.exe'
+    $dsl = Join-Path $root 'src/Dsl/bin/Release'
+    $templates = Join-Path $scratch 'templates'
+    [void][IO.Directory]::CreateDirectory($templates)
+    # The standalone T4 host treats trailing newlines after a class feature block as generated text.
+    Get-ChildItem -LiteralPath (Join-Path $root 'src/DslPackage/TextTemplates') -Filter '*.ttinclude' -File | ForEach-Object {
+        $include = [IO.File]::ReadAllText($_.FullName).TrimEnd([char[]]"`r`n")
+        [IO.File]::WriteAllText((Join-Path $templates $_.Name), $include)
+    }
+
+    $references = foreach ($assembly in 'Sawczyn.EFDesigner.EFModel.Dsl.dll', 'Microsoft.VisualStudio.Modeling.Sdk.dll',
+        'Microsoft.VisualStudio.TextTemplating.Interfaces.10.0.dll', 'Microsoft.VisualStudio.TextTemplating.Interfaces.11.0.dll',
+        'EnvDTE.dll', 'Microsoft.VisualStudio.Interop.dll') {
+        '-r'
+        Join-Path $dsl $assembly
+    }
+    $design = Get-ChildItem "$env:WINDIR/Microsoft.NET/assembly/GAC_MSIL/System.Data.Entity.Design" -Recurse -Filter 'System.Data.Entity.Design.dll' |
+        Select-Object -First 1 -ExpandProperty FullName
+    $template = Join-Path $root 'src/Testing/EFCore11Import/RegeneratedRelationships.tt'
+    & $transform -I $templates -P $dsl -r $design @references -a "!!ModelJson!$json" -out (Join-Path $scratch 'Regenerated.cs') $template
+    if ($LASTEXITCODE -ne 0) { throw 'Could not regenerate the relationship mapping.' }
+
+    $fixtureProject = [Security.SecurityElement]::Escape((Join-Path $root 'src/Testing/EFCore11Import/EFCore11Import.csproj'))
+    $testProject = Join-Path $scratch 'Regenerated.csproj'
+    @"
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="$fixtureProject" /></ItemGroup>
+</Project>
+"@ | Set-Content -LiteralPath $testProject
+    & dotnet run --project $testProject --configuration Release
+    if ($LASTEXITCODE -ne 0) { throw 'The regenerated EF Core context did not build and load successfully.' }
+}
+
 try {
     $env:EFDESIGNER_SQLITE = Join-Path $scratch 'sample.db'
     # The importer only reads SQL Server model metadata.
@@ -60,7 +101,8 @@ try {
     $optional = 2
 
     $tags = $project.UnidirectionalAssociations | Where-Object TargetPropertyName -EQ 'Tags'
-    if ($tags.JoinTableName -ne 'ProjectTags' -or $tags.SourceMultiplicity -ne $many -or $tags.TargetMultiplicity -ne $many -or
+    if ($tags.JoinTableName -ne 'ProjectTags' -or $tags.End1ColumnName -ne 'project_ref,project_edition' -or $tags.End2ColumnName -ne 'tag_ref' -or
+        $tags.SourceMultiplicity -ne $many -or $tags.TargetMultiplicity -ne $many -or
         $project.BidirectionalAssociations.Count -ne 0 -or $tag.UnidirectionalAssociations.Count -ne 0 -or
         $tag.BidirectionalAssociations.Count -ne 0) {
         throw 'The one-sided many-to-many mapping did not import as a single unidirectional association.'
@@ -69,6 +111,7 @@ try {
     $ownerLink = $project.UnidirectionalAssociations | Where-Object TargetPropertyName -EQ 'Owner'
     $profileLink = $owner.BidirectionalAssociations | Where-Object TargetPropertyName -EQ 'Profile'
     if ($ownerLink.SourceMultiplicity -ne $many -or $ownerLink.TargetMultiplicity -ne $one -or
+        $ownerLink.ForeignKey -ne 'OwnerId' -or $ownerLink.ForeignKeyColumnName -ne 'owner_ref' -or
         $profileLink.SourceMultiplicity -ne $one -or $profileLink.TargetMultiplicity -ne $optional) {
         throw 'The imported many-to-one or one-to-one multiplicities do not match their foreign key metadata.'
     }
@@ -80,6 +123,7 @@ try {
         throw 'The imported nullable enum property lost its nullability or enum definition.'
     }
     Write-Host 'Verified shadow skip navigations, relationship multiplicities and nullable enums.'
+    Test-RegeneratedRelationships (Join-Path $scratch 'EFCore11Import.ImportContext.json')
 
     $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
     try {

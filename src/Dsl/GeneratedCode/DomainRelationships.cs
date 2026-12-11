@@ -2796,6 +2796,95 @@ namespace Sawczyn.EFDesigner.EFModel
 		}
 		
 		#endregion
+		#region SourceFKColumnName domain property code
+
+		/// <summary>
+		/// SourceFKColumnName domain property Id.
+		/// </summary>
+		public static readonly global::System.Guid SourceFKColumnNameDomainPropertyId = new global::System.Guid(0x695d0645, 0xc6d9, 0x416a, 0xbc, 0x18, 0x79, 0x67, 0xf8, 0x33, 0x9c, 0xed);
+
+		/// <summary>
+		/// Storage for SourceFKColumnName
+		/// </summary>
+		private global::System.String sourceFKColumnNamePropertyStorage = string.Empty;
+
+		/// <summary>
+		/// Gets or sets the value of SourceFKColumnName domain property.
+		/// Optional name of column holding foreign key value for this end of the
+		/// association
+		/// </summary>
+		[DslDesign::DisplayNameResource("Sawczyn.EFDesigner.EFModel.Association/SourceFKColumnName.DisplayName", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[DslDesign::CategoryResource("Sawczyn.EFDesigner.EFModel.Association/SourceFKColumnName.Category", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.Association/SourceFKColumnName.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[DslModeling::DomainObjectId("695d0645-c6d9-416a-bc18-7967f8339ced")]
+		public global::System.String SourceFKColumnName
+		{
+			[global::System.Diagnostics.DebuggerStepThrough]
+			get
+			{
+				return sourceFKColumnNamePropertyStorage;
+			}
+			[global::System.Diagnostics.DebuggerStepThrough]
+			set
+			{
+				SourceFKColumnNamePropertyHandler.Instance.SetValue(this, value);
+			}
+		}
+		/// <summary>
+		/// Value handler for the Association.SourceFKColumnName domain property.
+		/// </summary>
+		internal sealed partial class SourceFKColumnNamePropertyHandler : DslModeling::DomainPropertyValueHandler<Association, global::System.String>
+		{
+			private SourceFKColumnNamePropertyHandler() { }
+
+			/// <summary>
+			/// Gets the singleton instance of the Association.SourceFKColumnName domain property value handler.
+			/// </summary>
+			public static readonly SourceFKColumnNamePropertyHandler Instance = new SourceFKColumnNamePropertyHandler();
+
+			/// <summary>
+			/// Gets the Id of the Association.SourceFKColumnName domain property.
+			/// </summary>
+			public sealed override global::System.Guid DomainPropertyId
+			{
+				[global::System.Diagnostics.DebuggerStepThrough]
+				get
+				{
+					return SourceFKColumnNameDomainPropertyId;
+				}
+			}
+
+			/// <summary>
+			/// Gets a strongly-typed value of the property on specified element.
+			/// </summary>
+			/// <param name="element">Element which owns the property.</param>
+			/// <returns>Property value.</returns>
+			public override sealed global::System.String GetValue(Association element)
+			{
+				if (element == null) throw new global::System.ArgumentNullException("element");
+				return element.sourceFKColumnNamePropertyStorage;
+			}
+
+			/// <summary>
+			/// Sets property value on an element.
+			/// </summary>
+			/// <param name="element">Element which owns the property.</param>
+			/// <param name="newValue">New property value.</param>
+			public override sealed void SetValue(Association element, global::System.String newValue)
+			{
+				if (element == null) throw new global::System.ArgumentNullException("element");
+
+				global::System.String oldValue = GetValue(element);
+				if (newValue != oldValue)
+				{
+					ValueChanging(element, oldValue, newValue);
+					element.sourceFKColumnNamePropertyStorage = newValue;
+					ValueChanged(element, oldValue, newValue);
+				}
+			}
+		}
+
+		#endregion
 		#region TargetFKColumnName domain property code
 		
 		/// <summary>
@@ -5369,95 +5458,6 @@ namespace Sawczyn.EFDesigner.EFModel
 				{
 					ValueChanging(element, oldValue, newValue);
 					element.sourceAutoIncludePropertyStorage = newValue;
-					ValueChanged(element, oldValue, newValue);
-				}
-			}
-		}
-		
-		#endregion
-		#region SourceFKColumnName domain property code
-		
-		/// <summary>
-		/// SourceFKColumnName domain property Id.
-		/// </summary>
-		public static readonly global::System.Guid SourceFKColumnNameDomainPropertyId = new global::System.Guid(0x695d0645, 0xc6d9, 0x416a, 0xbc, 0x18, 0x79, 0x67, 0xf8, 0x33, 0x9c, 0xed);
-		
-		/// <summary>
-		/// Storage for SourceFKColumnName
-		/// </summary>
-		private global::System.String sourceFKColumnNamePropertyStorage = string.Empty;
-		
-		/// <summary>
-		/// Gets or sets the value of SourceFKColumnName domain property.
-		/// Optional name of column holding foreign key value for this end of the
-		/// association
-		/// </summary>
-		[DslDesign::DisplayNameResource("Sawczyn.EFDesigner.EFModel.BidirectionalAssociation/SourceFKColumnName.DisplayName", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
-		[DslDesign::CategoryResource("Sawczyn.EFDesigner.EFModel.BidirectionalAssociation/SourceFKColumnName.Category", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
-		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.BidirectionalAssociation/SourceFKColumnName.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
-		[DslModeling::DomainObjectId("695d0645-c6d9-416a-bc18-7967f8339ced")]
-		public global::System.String SourceFKColumnName
-		{
-			[global::System.Diagnostics.DebuggerStepThrough]
-			get
-			{
-				return sourceFKColumnNamePropertyStorage;
-			}
-			[global::System.Diagnostics.DebuggerStepThrough]
-			set
-			{
-				SourceFKColumnNamePropertyHandler.Instance.SetValue(this, value);
-			}
-		}
-		/// <summary>
-		/// Value handler for the BidirectionalAssociation.SourceFKColumnName domain property.
-		/// </summary>
-		internal sealed partial class SourceFKColumnNamePropertyHandler : DslModeling::DomainPropertyValueHandler<BidirectionalAssociation, global::System.String>
-		{
-			private SourceFKColumnNamePropertyHandler() { }
-		
-			/// <summary>
-			/// Gets the singleton instance of the BidirectionalAssociation.SourceFKColumnName domain property value handler.
-			/// </summary>
-			public static readonly SourceFKColumnNamePropertyHandler Instance = new SourceFKColumnNamePropertyHandler();
-		
-			/// <summary>
-			/// Gets the Id of the BidirectionalAssociation.SourceFKColumnName domain property.
-			/// </summary>
-			public sealed override global::System.Guid DomainPropertyId
-			{
-				[global::System.Diagnostics.DebuggerStepThrough]
-				get
-				{
-					return SourceFKColumnNameDomainPropertyId;
-				}
-			}
-			
-			/// <summary>
-			/// Gets a strongly-typed value of the property on specified element.
-			/// </summary>
-			/// <param name="element">Element which owns the property.</param>
-			/// <returns>Property value.</returns>
-			public override sealed global::System.String GetValue(BidirectionalAssociation element)
-			{
-				if (element == null) throw new global::System.ArgumentNullException("element");
-				return element.sourceFKColumnNamePropertyStorage;
-			}
-		
-			/// <summary>
-			/// Sets property value on an element.
-			/// </summary>
-			/// <param name="element">Element which owns the property.</param>
-			/// <param name="newValue">New property value.</param>
-			public override sealed void SetValue(BidirectionalAssociation element, global::System.String newValue)
-			{
-				if (element == null) throw new global::System.ArgumentNullException("element");
-		
-				global::System.String oldValue = GetValue(element);
-				if (newValue != oldValue)
-				{
-					ValueChanging(element, oldValue, newValue);
-					element.sourceFKColumnNamePropertyStorage = newValue;
 					ValueChanged(element, oldValue, newValue);
 				}
 			}

@@ -95,6 +95,14 @@ namespace ParsingModels
       /// </summary>
       public string JoinTableName { get; set; }
       /// <summary>
+      /// Gets or sets the ordered join columns that reference the source.
+      /// </summary>
+      public string End1ColumnName { get; set; }
+      /// <summary>
+      /// Gets or sets the ordered join columns that reference the target.
+      /// </summary>
+      public string End2ColumnName { get; set; }
+      /// <summary>
       /// Gets or sets the target role.
       /// </summary>
       public AssociationRole TargetRole { get; set; } = AssociationRole.NotSet;

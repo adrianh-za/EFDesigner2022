@@ -295,9 +295,7 @@ namespace EFCore11Parser
                var bidirectional = new ModelBidirectionalAssociation
                {
                   SourcePropertyTypeName = inverse.ClrType.Unwrap().Name,
-                  SourcePropertyName = inverse.Name,
-                  End1ColumnName = GetForeignKeyColumns(navigationProperty.ForeignKey),
-                  End2ColumnName = GetForeignKeyColumns(inverse.ForeignKey)
+                  SourcePropertyName = inverse.Name
                };
                association = bidirectional;
                modelClass.BidirectionalAssociations.Add(bidirectional);
@@ -318,6 +316,9 @@ namespace EFCore11Parser
             association.TargetRole = AssociationRole.NotApplicable;
 
             association.JoinTableName = navigationProperty.JoinEntityType.GetTableName();
+            association.End1ColumnName = GetForeignKeyColumns(navigationProperty.ForeignKey);
+            if (inverse != null)
+               association.End2ColumnName = GetForeignKeyColumns(inverse.ForeignKey);
          }
       }
 

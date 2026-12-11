@@ -1,0 +1,71 @@
+<#@ template language="C#" hostspecific="true" #>
+<#@ output extension=".cs" #>
+<#@ import namespace="Microsoft.VisualStudio.Modeling" #>
+<#@ import namespace="Sawczyn.EFDesigner.EFModel" #>
+using System.Collections.Generic;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using EFCore11Import;
+
+var options = new DbContextOptionsBuilder<RegeneratedContext>().UseSqlite("Data Source=:memory:").Options;
+using var db = new RegeneratedContext(options);
+var project = db.Model.FindEntityType(typeof(Project))!;
+var ownerKey = project.FindNavigation(nameof(Project.Owner))!.ForeignKey.Properties.Single();
+if (ownerKey.Name != nameof(Project.OwnerId) || ownerKey.GetColumnName(StoreObjectIdentifier.Table(project.GetTableName()!)) != "owner_ref")
+   throw new InvalidOperationException("The regenerated Owner foreign key did not preserve its property and column.");
+var join = project.FindSkipNavigation(nameof(Project.Tags))!.JoinEntityType;
+var table = StoreObjectIdentifier.Table("ProjectTags");
+var sourceKey = join.GetForeignKeys().Single(key => key.PrincipalEntityType.ClrType == typeof(Project));
+var targetKey = join.GetForeignKeys().Single(key => key.PrincipalEntityType.ClrType == typeof(Tag));
+if (join.GetTableName() != table.Name || string.Join(",", sourceKey.Properties.Select(p => p.GetColumnName(table))) != "project_ref,project_edition" ||
+    targetKey.Properties.Single().GetColumnName(table) != "tag_ref")
+   throw new InvalidOperationException("The regenerated join did not preserve its table and ordered foreign keys.");
+Console.WriteLine("Regenerated EF Core relationships match the imported foreign-key mappings.");
+
+sealed class RegeneratedContext(DbContextOptions<RegeneratedContext> options) : DbContext(options)
+{
+   protected override void OnModelCreating(ModelBuilder modelBuilder)
+   {
+      modelBuilder.Entity<Project>().HasKey(project => new { project.Id, project.Edition });
+<#
+var json = Host.ResolveParameterValue("", "", "ModelJson");
+var modelFile = Path.ChangeExtension(json, ".efmodel");
+using (var store = new Store(typeof(EFModelDomainModel)))
+using (var transaction = store.TransactionManager.BeginTransaction("Import fixture"))
+{
+   ModelRoot = new ModelRoot(store);
+   ModelRoot.EntityFrameworkVersion = EFVersion.EFCore;
+   ModelRoot.EntityFrameworkPackageVersion = "11.0.1";
+   var import = typeof(AssemblyProcessor).GetMethod("TryProcessIntermediateFile", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+   if (!(bool)import.Invoke(new AssemblyProcessor(store), new object[] { json, new List<ModelElement>() }))
+      throw new InvalidOperationException("Could not import the fixture.");
+   File.WriteAllText(modelFile, EFModelSerializationHelper.Instance.GetSerializedModelString(ModelRoot, Encoding.UTF8));
+   transaction.Commit();
+}
+using (var store = new Store(typeof(EFModelDomainModel)))
+using (var transaction = store.TransactionManager.BeginTransaction("Reload fixture", true))
+{
+   var result = new SerializationResult();
+   ModelRoot = EFModelSerializationHelper.Instance.LoadModel(result, store, modelFile, null, null, null);
+   if (result.Failed || ModelRoot == null)
+      throw new InvalidOperationException("Could not reload the imported model.");
+   new FixtureGenerator(this).WriteRelationships(ModelRoot.Classes.Single(c => c.Name == "Project"));
+   transaction.Commit();
+}
+#>
+   }
+}
+<#@ include file="EFDesigner.ttinclude" once="true" #>
+<#+
+public ModelRoot ModelRoot { get; private set; }
+
+private sealed class FixtureGenerator : EFCore5ModelGenerator
+{
+   public FixtureGenerator(GeneratedTextTransformation host) : base(host) { }
+
+   public void WriteRelationships(ModelClass project)
+   {
+      WriteUnidirectionalNonDependentAssociations(project, new List<Association>(), new List<string>());
+   }
+}
+#>
