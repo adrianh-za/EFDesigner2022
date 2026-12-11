@@ -14,6 +14,7 @@ namespace Dsl.Tests.Custom
    public class Temp
    {
       [TestMethod]
+      [Ignore("Manual model conversion requires a local input file.")]
       public void DoTest()
       {
          using (MemoryStream stream = new MemoryStream(File.ReadAllBytes(@"C:\Code\ClientProjects\Improving\TuyaTech\CoreServices.v2\TuyaTech.vNext\TuyaTech.vNext.Data\TuyaTechModel.efmodel")))

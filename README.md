@@ -14,6 +14,9 @@ VS 2026 tightened MEF isolation → old VSIX packages fail to load.
 
 # Entity Framework Designer - Visual Studio (v2022+ ... incl 2026 insiders) Edition
 
+[![Windows Build](https://github.com/adrianh-za/EFDesigner2022/actions/workflows/windows-build.yml/badge.svg?branch=master&event=push)](https://github.com/adrianh-za/EFDesigner2022/actions/workflows/windows-build.yml)
+[![Windows Tests](https://github.com/adrianh-za/EFDesigner2022/actions/workflows/windows-tests.yml/badge.svg?branch=master&event=push)](https://github.com/adrianh-za/EFDesigner2022/actions/workflows/windows-tests.yml)
+
 ### For Visual Studio 2022-26 Insiders
 
 Working on publishing...
