@@ -1,0 +1,375 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+
+using EFCore8Parser;
+
+using Newtonsoft.Json;
+
+using ParsingModels;
+
+#pragma warning disable IDE0017 // Simplify object initialization
+
+namespace EFCore11Parser
+{
+   internal sealed class Parser : ParserBase, IDisposable
+   {
+      private readonly DbContext dbContext;
+
+      public Parser(Assembly assembly, Logger logger, string dbContextTypeName) : base(logger)
+      {
+         Type[] contexts = assembly.GetExportedTypes()
+                                   .Where(t => !t.IsAbstract && !t.ContainsGenericParameters && typeof(DbContext).IsAssignableFrom(t))
+                                   .OrderBy(t => t.FullName, StringComparer.Ordinal)
+                                   .ToArray();
+
+         Type[] matches = contexts;
+         if (dbContextTypeName != null)
+         {
+            Type fullMatch = contexts.FirstOrDefault(t => t.FullName == dbContextTypeName);
+            matches = fullMatch != null
+                         ? new[] { fullMatch }
+                         : contexts.Where(t => t.Name == dbContextTypeName).ToArray();
+         }
+
+         if (matches.Length == 0)
+            throw new ArgumentException(dbContextTypeName == null
+               ? "Couldn't find a public, concrete DbContext in the assembly."
+               : $"Couldn't find DbContext '{dbContextTypeName}'. Available contexts: {string.Join(", ", contexts.Select(t => t.FullName))}");
+
+         if (matches.Length > 1)
+            throw new AmbiguousMatchException($"Found more than one class derived from DbContext: {string.Join(", ", matches.Select(t => t.FullName))}");
+
+         Type contextType = matches[0];
+         log.Info($"Using contextType = {contextType.FullName}");
+         dbContext = CreateContext(contextType);
+      }
+
+      private static DbContext CreateContext(Type contextType)
+      {
+         Type optionsType = typeof(DbContextOptions<>).MakeGenericType(contextType);
+         ConstructorInfo constructor = contextType.GetConstructor(new[] { optionsType });
+         if (constructor == null)
+         {
+            ConstructorInfo defaultConstructor = contextType.GetConstructor(Type.EmptyTypes);
+            if (defaultConstructor == null)
+               throw new MissingMethodException($"Can't find a public parameterless or DbContextOptions<{contextType.Name}> constructor.");
+
+            return (DbContext)defaultConstructor.Invoke(null);
+         }
+
+         Type builderType = typeof(DbContextOptionsBuilder<>).MakeGenericType(contextType);
+         var builder = (DbContextOptionsBuilder)Activator.CreateInstance(builderType);
+         var context = (DbContext)constructor.Invoke(new object[] { builder.Options });
+         try
+         {
+            // Give OnConfiguring a chance to select the application's actual provider.
+            if (context.Database.ProviderName != null)
+               return context;
+         }
+         catch
+         {
+            context.Dispose();
+            throw;
+         }
+
+         context.Dispose();
+         return (DbContext)constructor.Invoke(new object[] { builder.UseInMemoryDatabase("EFDesignerImport").Options });
+      }
+
+      public void Dispose() => dbContext.Dispose();
+
+      public string Process()
+      {
+         IModel model = dbContext.Model;
+
+         ModelRoot modelRoot = ProcessRoot();
+
+         List<ModelClass> modelClasses = model.GetEntityTypes()
+                                              .Where(x => !x.ClrType.IsGenericType)
+                                              .Select(type => ProcessEntity(type, modelRoot))
+                                              .Where(x => x != null)
+                                              .ToList();
+
+         modelRoot.Classes.AddRange(modelClasses);
+
+         return JsonConvert.SerializeObject(modelRoot);
+      }
+
+      private ModelClass ProcessEntity(IEntityType entityType, ModelRoot modelRoot)
+      {
+         ModelClass result = new ModelClass();
+         Type type = entityType.ClrType;
+
+         result.Name = type.Name;
+         result.Namespace = type.Namespace;
+         result.IsAbstract = type.IsAbstract;
+
+         result.BaseClass = GetTypeFullName(type.BaseType);
+
+         result.ViewName = entityType.GetViewName();
+         result.TableName = result.ViewName == null
+                               ? entityType.GetTableName()
+                               : null;
+
+         result.IsDependentType = entityType.IsOwned();
+         result.CustomAttributes = GetCustomAttributes(type.CustomAttributes);
+
+         result.CustomInterfaces = type.GetInterfaces().Any()
+                                      ? string.Join(",", type.GetInterfaces().Select(GetTypeFullName).Where(s => s != null))
+                                      : null;
+
+         // for a generic base class, hoist the properties up to the derived class
+         IEnumerable<IProperty> properties = ((type.BaseType?.IsGenericType == true) ? entityType.GetProperties() : entityType.GetDeclaredProperties() );
+
+         result.Properties = properties
+                            .Where(p => !p.IsShadowProperty())
+                            .Select(p => ProcessProperty(p, entityType, modelRoot))
+                            .Where(x => x != null)
+                            .ToList();
+
+
+
+         result.UnidirectionalAssociations = GetUnidirectionalAssociations(entityType);
+         result.BidirectionalAssociations = GetBidirectionalAssociations(entityType);
+
+         return result;
+      }
+
+      private void ProcessEnum(Type enumType, ModelRoot modelRoot)
+      {
+         string customAttributes = GetCustomAttributes(enumType);
+
+         ModelEnum result = new ModelEnum();
+         result.Name = enumType.Name;
+         result.Namespace = enumType.Namespace;
+
+         if (modelRoot.Enumerations.All(e => e.FullName != result.FullName))
+         {
+            Type underlyingType = Enum.GetUnderlyingType(enumType);
+            result.IsFlags = enumType.GetTypeInfo().GetCustomAttribute(typeof(FlagsAttribute)) is FlagsAttribute;
+            result.ValueType = underlyingType.Name;
+
+            result.CustomAttributes = customAttributes.Length > 2
+                                         ? customAttributes
+                                         : null;
+
+            result.Values = Enum.GetNames(enumType)
+                                .Select(name => new ModelEnumValue { Name = name, Value = Convert.ChangeType(Enum.Parse(enumType, name), underlyingType).ToString() })
+                                .ToList();
+
+            modelRoot.Enumerations.Add(result);
+         }
+      }
+
+      private ModelProperty ProcessProperty(IProperty propertyData, IEntityType entityType, ModelRoot modelRoot)
+      {
+         Type type = propertyData.ClrType;
+
+         List<CustomAttributeData> attributes = propertyData.PropertyInfo?.CustomAttributes.ToList() ?? new List<CustomAttributeData>();
+
+         ModelProperty result = new ModelProperty();
+
+         if (type.IsEnum)
+            ProcessEnum(propertyData.ClrType, modelRoot);
+
+         if (type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(Nullable<>)))
+            type = type.GetGenericArguments()[0];
+
+         result.TypeName = type.IsEnum
+                              ? type.FullName
+                              : type.Name;
+
+         result.Name = propertyData.Name;
+         result.ColumnName = GetColumnName(propertyData, entityType);
+         result.IsIdentity = propertyData.IsPrimaryKey();
+         result.IsIdentityGenerated = result.IsIdentity && (propertyData.ValueGenerated == ValueGenerated.OnAdd);
+
+         CustomAttributeData requiredAttribute = attributes.FirstOrDefault(a => a.AttributeType.Name == "RequiredAttribute");
+         result.Required = (bool)(requiredAttribute?.ConstructorArguments.FirstOrDefault().Value ?? !propertyData.IsNullable);
+         attributes.RemoveAll(a => a.AttributeType.Name == "RequiredAttribute");
+
+         IIndex index = propertyData.GetContainingIndexes().FirstOrDefault(i => i.Properties.Count == 1);
+         result.Indexed = index != null;
+         result.IndexedUnique = index?.IsUnique ?? false;
+         result.IndexName = index?.GetDatabaseName();
+         result.MaxStringLength = type == typeof(string) ? (propertyData.GetMaxLength() ?? 0) : 0;
+
+         if (result.MaxStringLength == 0)
+            result.MaxStringLength = ParseVarcharColumnTypeAttribute(attributes);
+
+         attributes.RemoveAll(a => (a.AttributeType.Name == "MaxLengthAttribute")
+                                || (a.AttributeType.Name == "StringLengthAttribute"));
+
+         CustomAttributeData minLengthAttribute = attributes.FirstOrDefault(a => a.AttributeType.Name == "MinLengthAttribute");
+         result.MinStringLength = (int?)minLengthAttribute?.ConstructorArguments.FirstOrDefault().Value ?? 0;
+         attributes.RemoveAll(a => a.AttributeType.Name == "MinLengthAttribute");
+
+         string customAttributes = GetCustomAttributes(attributes);
+
+         result.CustomAttributes = customAttributes.Length > 2
+                                      ? customAttributes
+                                      : null;
+
+         return result;
+      }
+
+      private ModelRoot ProcessRoot()
+      {
+         ModelRoot result = new ModelRoot();
+         Type contextType = dbContext.GetType();
+
+         result.EntityContainerName = contextType.Name;
+         result.Namespace = contextType.Namespace;
+
+         return result;
+      }
+
+      #region Associations
+
+      private List<ModelUnidirectionalAssociation> GetUnidirectionalAssociations(IEntityType entityType)
+      {
+         List<ModelUnidirectionalAssociation> result = new List<ModelUnidirectionalAssociation>();
+
+         foreach (INavigation navigationProperty in entityType.GetDeclaredNavigations().Where(n => n.Inverse == null))
+         {
+            ModelUnidirectionalAssociation association = new ModelUnidirectionalAssociation();
+
+            association.SourceClassName = navigationProperty.DeclaringType.ClrType.Name;
+            association.SourceClassNamespace = navigationProperty.DeclaringType.ClrType.Namespace;
+
+            Type targetType = navigationProperty.TargetEntityType.ClrType.Unwrap();
+            association.TargetClassName = targetType.Name;
+            association.TargetClassNamespace = targetType.Namespace;
+
+            // the property in the source class (referencing the target class)
+            association.TargetPropertyTypeName = navigationProperty.PropertyInfo.PropertyType.Unwrap().Name;
+            association.TargetPropertyName = navigationProperty.Name;
+            association.TargetMultiplicity = ConvertMultiplicity(navigationProperty.GetTargetMultiplicity());
+
+            // the property in the target class (referencing the source class)
+            association.SourceMultiplicity = ConvertMultiplicity(navigationProperty.GetSourceMultiplicity());
+
+            MapForeignKey(association, navigationProperty.ForeignKey);
+            association.SourceRole = navigationProperty.IsOnDependent ? AssociationRole.Dependent : AssociationRole.Principal;
+            association.TargetRole = navigationProperty.IsOnDependent ? AssociationRole.Principal : AssociationRole.Dependent;
+
+            result.Add(association);
+         }
+
+         return result;
+      }
+
+      private List<ModelBidirectionalAssociation> GetBidirectionalAssociations(IEntityType entityType)
+      {
+         List<ModelBidirectionalAssociation> result = new List<ModelBidirectionalAssociation>();
+
+         GetDirectBidirectionalAssociations(entityType, result);
+         GetSkipBidirectionalAssociations(entityType, result);
+
+         return result;
+      }
+
+      private static void GetSkipBidirectionalAssociations(IEntityType entityType, List<ModelBidirectionalAssociation> result)
+      {
+         foreach (ISkipNavigation navigationProperty in entityType.GetDeclaredSkipNavigations())
+         {
+            ModelBidirectionalAssociation association = new ModelBidirectionalAssociation();
+
+            Type sourceType = entityType.ClrType.Unwrap();
+            association.SourceClassName = sourceType.Name;
+            association.SourceClassNamespace = sourceType.Namespace;
+
+            Type targetType = navigationProperty.TargetEntityType.ClrType.Unwrap();
+            association.TargetClassName = targetType.Name;
+            association.TargetClassNamespace = targetType.Namespace;
+
+            ISkipNavigation inverse = navigationProperty.Inverse;
+
+            // the property in the source class (referencing the target class)
+            association.TargetPropertyTypeName = navigationProperty.PropertyInfo.PropertyType.Unwrap().Name;
+            association.TargetPropertyName = navigationProperty.Name;
+            association.TargetMultiplicity = Multiplicity.ZeroMany;
+
+
+            // the property in the target class (referencing the source class)
+            association.SourcePropertyTypeName = inverse.PropertyInfo.PropertyType.Unwrap().Name;
+            association.SourcePropertyName = inverse.Name;
+            association.SourceMultiplicity = Multiplicity.ZeroMany;
+
+
+            association.SourceRole = AssociationRole.NotApplicable;
+            association.TargetRole = AssociationRole.NotApplicable;
+
+            association.JoinTableName = navigationProperty.JoinEntityType.GetTableName();
+            association.End1ColumnName = GetForeignKeyColumns(navigationProperty.ForeignKey);
+            association.End2ColumnName = GetForeignKeyColumns(inverse.ForeignKey);
+            result.Add(association);
+         }
+      }
+
+      private static void GetDirectBidirectionalAssociations(IEntityType entityType, List<ModelBidirectionalAssociation> result)
+      {
+         foreach (INavigation navigationProperty in entityType.GetDeclaredNavigations().Where(n => n.Inverse != null))
+         {
+            ModelBidirectionalAssociation association = new ModelBidirectionalAssociation();
+
+            Type sourceType = navigationProperty.GetSourceType().ClrType.Unwrap();
+            association.SourceClassName = sourceType.Name;
+            association.SourceClassNamespace = sourceType.Namespace;
+
+            Type targetType = navigationProperty.TargetEntityType.ClrType.Unwrap();
+            association.TargetClassName = targetType.Name;
+            association.TargetClassNamespace = targetType.Namespace;
+
+            INavigation inverse = navigationProperty.Inverse;
+
+            // the property in the source class (referencing the target class)
+            association.TargetPropertyTypeName = navigationProperty.PropertyInfo.PropertyType.Unwrap().Name;
+            association.TargetPropertyName = navigationProperty.Name;
+            association.TargetMultiplicity = ConvertMultiplicity(navigationProperty.GetTargetMultiplicity());
+
+
+            // the property in the target class (referencing the source class)
+            association.SourcePropertyTypeName = inverse.PropertyInfo.PropertyType.Unwrap().Name;
+            association.SourcePropertyName = inverse.Name;
+            association.SourceMultiplicity = ConvertMultiplicity(navigationProperty.GetSourceMultiplicity());
+
+
+            MapForeignKey(association, navigationProperty.ForeignKey);
+
+            association.SourceRole = navigationProperty.IsOnDependent ? AssociationRole.Dependent : AssociationRole.Principal;
+            association.TargetRole = navigationProperty.IsOnDependent ? AssociationRole.Principal : AssociationRole.Dependent;
+
+            result.Add(association);
+         }
+      }
+
+      private static void MapForeignKey(ModelUnidirectionalAssociation association, IForeignKey foreignKey)
+      {
+         if (foreignKey.Properties.All(p => !p.IsShadowProperty()))
+            association.ForeignKey = string.Join(",", foreignKey.Properties.Select(p => p.Name));
+
+         association.ForeignKeyColumnName = GetForeignKeyColumns(foreignKey);
+      }
+
+      private static string GetForeignKeyColumns(IForeignKey foreignKey)
+      {
+         string[] columns = foreignKey.Properties.Select(p => GetColumnName(p, foreignKey.DeclaringEntityType)).ToArray();
+         return columns.All(c => !string.IsNullOrEmpty(c)) ? string.Join(",", columns) : null;
+      }
+
+      private static string GetColumnName(IProperty property, IEntityType entityType)
+      {
+         StoreObjectIdentifier? storeObject = StoreObjectIdentifier.Create(entityType, StoreObjectType.Table)
+                                              ?? StoreObjectIdentifier.Create(entityType, StoreObjectType.View);
+         return storeObject.HasValue ? property.GetColumnName(storeObject.Value) : null;
+      }
+
+      #endregion
+   }
+}

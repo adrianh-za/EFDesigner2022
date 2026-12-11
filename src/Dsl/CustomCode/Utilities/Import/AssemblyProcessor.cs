@@ -58,7 +58,8 @@ namespace Sawczyn.EFDesigner.EFModel
                new KeyValuePair<string, string>("EF Core 5", @"Parsers\EFCore5Parser.exe"),
                new KeyValuePair<string, string>("EF Core 6", @"Parsers\EFCore6Parser.exe"),
                new KeyValuePair<string, string>("EF Core 7", @"Parsers\EFCore7Parser.exe"),
-               new KeyValuePair<string, string>("EF Core 8", @"Parsers\EFCore8Parser.exe")
+               new KeyValuePair<string, string>("EF Core 8", @"Parsers\EFCore8Parser.exe"),
+               new KeyValuePair<string, string>("EF Core 11", @"Parsers\EFCore11Parser.exe")
             };
 
             Dictionary<string, bool> contexts = new Dictionary<string, bool>();
@@ -71,11 +72,13 @@ namespace Sawczyn.EFDesigner.EFModel
                   return true;
             }
 
-            foreach (string logEntry in File.ReadAllLines(logFilename))
-               WarningDisplay.Show(logEntry);
+            if (File.Exists(logFilename))
+               foreach (string logEntry in File.ReadAllLines(logFilename))
+                  WarningDisplay.Show(logEntry);
 
             ErrorDisplay.Show(Store, $"Error processing assembly. See Output window or {logFilename} for further information");
-            System.Diagnostics.Process.Start(logFilename);
+            if (File.Exists(logFilename))
+               System.Diagnostics.Process.Start(logFilename);
 
             return false;
          }
@@ -213,7 +216,7 @@ namespace Sawczyn.EFDesigner.EFModel
             if (parseResult == 0)
                return DoProcessing(outputFilename, out newElements);
 
-            if (!contexts.Any())
+            if (parseResult == 6 && !contexts.Any() && File.Exists(logFilename))
             {
                string dupeContextTag = "Found more than one class derived from DbContext:";
                string dupeContextLogEntry = File.ReadAllLines(logFilename).FirstOrDefault(logEntry => logEntry.Contains(dupeContextTag));
@@ -221,7 +224,7 @@ namespace Sawczyn.EFDesigner.EFModel
                if (dupeContextLogEntry != null)
                {
                   IEnumerable<string> contextNames = dupeContextLogEntry.Substring(dupeContextLogEntry.IndexOf(dupeContextTag, StringComparison.InvariantCulture) + dupeContextTag.Length).Split(',')
-                                                                        .Select(s => s.Trim().Split('.').Last());
+                                                                        .Select(s => s.Trim());
 
                   foreach (string context in contextNames)
                      contexts.Add(context, BooleanQuestionDisplay.Show(Store, $"Found multiple DbContext classes. Process {context}?") == true);
@@ -406,8 +409,10 @@ namespace Sawczyn.EFDesigner.EFModel
             ModelBidirectionalAssociation keeper = allBidirectionalAssociations[index];
 
             ModelBidirectionalAssociation duplicate =
-               allBidirectionalAssociations.Skip(index)
-                                           .FirstOrDefault(a => (a.SourcePropertyTypeName == keeper.TargetPropertyTypeName)
+               allBidirectionalAssociations.Skip(index + 1)
+                                           .FirstOrDefault(a => (a.SourceClassFullName == keeper.TargetClassFullName)
+                                                             && (a.TargetClassFullName == keeper.SourceClassFullName)
+                                                             && (a.SourcePropertyTypeName == keeper.TargetPropertyTypeName)
                                                              && (a.SourcePropertyName == keeper.TargetPropertyName)
                                                              && (a.TargetPropertyTypeName == keeper.SourcePropertyTypeName)
                                                              && (a.TargetPropertyName == keeper.SourcePropertyName));
@@ -415,7 +420,7 @@ namespace Sawczyn.EFDesigner.EFModel
             if (duplicate != null)
             {
                // discard the one on the target
-               ParsingModels.ModelClass duplicateOwner = classDataList.Single(c => c.FullName == duplicate.TargetClassFullName);
+               ParsingModels.ModelClass duplicateOwner = classDataList.Single(c => c.FullName == duplicate.SourceClassFullName);
                duplicateOwner.BidirectionalAssociations.Remove(duplicate);
                allBidirectionalAssociations.Remove(duplicate);
             }
@@ -471,6 +476,9 @@ namespace Sawczyn.EFDesigner.EFModel
                                               : IdentityType.Manual
                                          : IdentityType.None;
             }
+
+            if (!string.IsNullOrEmpty(data.ColumnName))
+               element.ColumnName = data.ColumnName == data.Name ? null : data.ColumnName;
          }
       }
 
@@ -559,15 +567,15 @@ namespace Sawczyn.EFDesigner.EFModel
                data.ForeignKey = null;
 
             BidirectionalAssociation existing = Store.GetAll<BidirectionalAssociation>()
-                                                     .FirstOrDefault(x => (x.Target.Name == data.TargetClassName)
-                                                                       && (x.Source.Name == data.SourceClassName)
-                                                                       && (x.Source.Name == modelClass.Name) // just to be sure
+                                                     .FirstOrDefault(x => (x.Target.FullName == data.TargetClassFullName)
+                                                                       && (x.Source.FullName == data.SourceClassFullName)
+                                                                       && (x.Source.FullName == modelClass.FullName) // just to be sure
                                                                        && (x.TargetPropertyName == data.TargetPropertyName)
                                                                        && (x.SourcePropertyName == data.SourcePropertyName))
                                              ?? Store.GetAll<BidirectionalAssociation>()
-                                                     .FirstOrDefault(x => (x.Source.Name == data.TargetClassName)
-                                                                       && (x.Target.Name == data.SourceClassName)
-                                                                       && (x.Target.Name == modelClass.Name) // just to be sure
+                                                     .FirstOrDefault(x => (x.Source.FullName == data.TargetClassFullName)
+                                                                       && (x.Target.FullName == data.SourceClassFullName)
+                                                                       && (x.Target.FullName == modelClass.FullName) // just to be sure
                                                                        && (x.SourcePropertyName == data.TargetPropertyName)
                                                                        && (x.TargetPropertyName == data.SourcePropertyName));
 
@@ -580,11 +588,24 @@ namespace Sawczyn.EFDesigner.EFModel
                   existing.Source.ModelRoot.ExposeForeignKeys = true;
                }
 
+               if (!string.IsNullOrEmpty(data.JoinTableName))
+               {
+                  existing.JoinTableName = data.JoinTableName;
+                  bool sameDirection = existing.Source.FullName == data.SourceClassFullName
+                                    && existing.TargetPropertyName == data.TargetPropertyName;
+                  string sourceColumn = sameDirection ? data.End1ColumnName : data.End2ColumnName;
+                  string targetColumn = sameDirection ? data.End2ColumnName : data.End1ColumnName;
+                  if (!string.IsNullOrEmpty(sourceColumn))
+                     existing.SourceFKColumnName = sourceColumn;
+                  if (!string.IsNullOrEmpty(targetColumn))
+                     existing.TargetFKColumnName = targetColumn;
+               }
+
                continue;
             }
 
-            ModelClass source = Store.GetAll<ModelClass>().FirstOrDefault(c => c.Name == data.SourceClassName);
-            ModelClass target = Store.GetAll<ModelClass>().FirstOrDefault(c => c.Name == data.TargetClassName);
+            ModelClass source = Store.GetAll<ModelClass>().FirstOrDefault(c => c.FullName == data.SourceClassFullName);
+            ModelClass target = Store.GetAll<ModelClass>().FirstOrDefault(c => c.FullName == data.TargetClassFullName);
 
             if ((source == null) || (target == null) || (source.FullName != modelClass.FullName))
                continue;
@@ -603,6 +624,11 @@ namespace Sawczyn.EFDesigner.EFModel
             elementLink.SourceSummary = data.SourceSummary;
             elementLink.SourceDescription = data.SourceDescription;
             elementLink.JoinTableName = data.JoinTableName;
+            if (!string.IsNullOrEmpty(data.JoinTableName))
+            {
+               elementLink.SourceFKColumnName = data.End1ColumnName;
+               elementLink.TargetFKColumnName = data.End2ColumnName;
+            }
 
             elementLink.SetEndpointRoles();
             elementLink.FixupForeignKeys();
