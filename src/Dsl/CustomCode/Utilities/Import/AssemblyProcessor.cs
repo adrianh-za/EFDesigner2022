@@ -262,7 +262,14 @@ namespace Sawczyn.EFDesigner.EFModel
             int parseResult = TryParseAssembly(assemblyPath, parserPath, outputFilename, contextName);
 
             if (parseResult == 0)
+            {
+               // The parser overwrites the log on each run, so these warnings belong to the successful import.
+               if (File.Exists(logFilename))
+                  foreach (string logEntry in File.ReadAllLines(logFilename).Where(entry => entry.Contains("[WARN]")))
+                     WarningDisplay.Show(logEntry.Substring(logEntry.IndexOf("[WARN]", StringComparison.Ordinal) + 6).Trim());
+
                return DoProcessing(outputFilename, out newElements);
+            }
 
             if (parseResult == 6 && !contexts.Any() && File.Exists(logFilename))
             {

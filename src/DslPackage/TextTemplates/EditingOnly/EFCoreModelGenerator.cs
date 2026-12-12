@@ -1225,6 +1225,8 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                   if (columns.Length == foreignKeys.Length)
                      for (int i = 0; i < columns.Length; i++)
                         Output($"modelBuilder.Entity<{association.Dependent.FullName}>().Property({foreignKeys[i]}).HasColumnName({QuoteColumnName(columns[i])});");
+                  else
+                     host.Warning($"{association.Source.Name}.{association.TargetPropertyName}: {columns.Length} foreign key column name(s) for {foreignKeys.Length} foreign key propert(ies). The column names were not applied.");
                }
             }
          }
@@ -1247,8 +1249,10 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
             bool unidirectional = association is UnidirectionalAssociation;
             string sourceKeys = JoinForeignKeyColumns(association.Source, association.SourceFKColumnName, unidirectional ? association.Source.Name : null);
             string targetKeys = JoinForeignKeyColumns(association.Target, association.TargetFKColumnName, unidirectional ? association.TargetPropertyName : null);
-            string sourceDeleteBehavior = JoinDeleteBehavior(association.SourceDeleteAction);
-            string targetDeleteBehavior = JoinDeleteBehavior(association.TargetDeleteAction);
+            // Delete actions left over from a model the join no longer supports them in fall back to EF's default.
+            bool deleteActions = association.SupportsJoinDeleteActions();
+            string sourceDeleteBehavior = JoinDeleteBehavior(deleteActions ? association.SourceDeleteAction : DeleteAction.Default);
+            string targetDeleteBehavior = JoinDeleteBehavior(deleteActions ? association.TargetDeleteAction : DeleteAction.Default);
 
             return "UsingEntity<Dictionary<string, object>>("
                  + $"right => right.HasOne<{association.Target.FullName}>().WithMany().HasForeignKey({targetKeys}).OnDelete(DeleteBehavior.{targetDeleteBehavior}),"
@@ -1258,7 +1262,8 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
 
          private static string BuildConventionManyToManyJoin(UnidirectionalAssociation association, string tableName)
          {
-            if (association.SourceDeleteAction == DeleteAction.Default && association.TargetDeleteAction == DeleteAction.Default)
+            if (!association.SupportsJoinDeleteActions()
+             || (association.SourceDeleteAction == DeleteAction.Default && association.TargetDeleteAction == DeleteAction.Default))
                return $"UsingEntity(x => x.ToTable(\"{tableName}\"))";
 
             // The skip navigations identify both existing foreign keys, including those of a self-join.

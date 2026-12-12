@@ -383,7 +383,10 @@ namespace Sawczyn.EFDesigner.EFModel
          return Source?.ModelRoot?.Classes.FirstOrDefault(x => x.IsAssociationClass && x.DescribedAssociationElementId == Id);
       }
 
-      internal bool SupportsJoinDeleteActions()
+      /// <summary>
+      /// True if the per-end delete actions of a many-to-many join apply to this association.
+      /// </summary>
+      public bool SupportsJoinDeleteActions()
       {
          ModelRoot model = Source?.ModelRoot;
          return Is(Multiplicity.ZeroMany, Multiplicity.ZeroMany)
