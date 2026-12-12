@@ -375,6 +375,23 @@ namespace Sawczyn.EFDesigner.EFModel
 	            }
 	         }
 	      }
+	      // GeneratedFileLineEndings
+	      if (!serializationContext.Result.Failed)
+	      {
+	         string attribGeneratedFileLineEndings = EFModelSerializationHelper.Instance.ReadAttribute(serializationContext, element, reader, "generatedFileLineEndings");
+	         if (attribGeneratedFileLineEndings != null)
+	         {
+	            LineEndingStyle valueOfGeneratedFileLineEndings;
+	            if (DslModeling::SerializationUtilities.TryGetValue<LineEndingStyle>(serializationContext, attribGeneratedFileLineEndings, out valueOfGeneratedFileLineEndings))
+	            {
+	               instanceOfModelRoot.GeneratedFileLineEndings = valueOfGeneratedFileLineEndings;
+	            }
+	            else
+	            {   // Invalid property value, ignored.
+	               EFModelSerializationBehaviorSerializationMessages.IgnoredPropertyValue(serializationContext, reader, "generatedFileLineEndings", typeof(LineEndingStyle), attribGeneratedFileLineEndings);
+	            }
+	         }
+	      }
 	      // EntityFrameworkVersion
 	      if (!serializationContext.Result.Failed)
 	      {
@@ -1879,6 +1896,19 @@ namespace Sawczyn.EFDesigner.EFModel
 	            if (propValue != null && (serializationContext.WriteOptionalPropertiesWithDefaultValue || string.CompareOrdinal(propValue, "generated") != 0))
 	            {   // No need to write the value out if it's the same as default value.
 	               EFModelSerializationHelper.Instance.WriteAttributeString(serializationContext, element, writer, "fileNameMarker", propValue);
+	            }
+	         }
+	      }
+	      // GeneratedFileLineEndings
+	      if (!serializationContext.Result.Failed)
+	      {
+	         LineEndingStyle propValue = instanceOfModelRoot.GeneratedFileLineEndings;
+	         string serializedPropValue = DslModeling::SerializationUtilities.GetString<LineEndingStyle>(serializationContext, propValue);
+	         if (!serializationContext.Result.Failed)
+	         {
+	            if (serializationContext.WriteOptionalPropertiesWithDefaultValue || string.CompareOrdinal(serializedPropValue, "CRLF") != 0)
+	            {   // No need to write the value out if it's the same as default value.
+	               EFModelSerializationHelper.Instance.WriteAttributeString(serializationContext, element, writer, "generatedFileLineEndings", serializedPropValue);
 	            }
 	         }
 	      }

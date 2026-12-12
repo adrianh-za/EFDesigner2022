@@ -39,6 +39,11 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
          private string fileNameMarker;
 
          /// <summary>
+         /// Gets or sets the line endings used when writing generated C# files.
+         /// </summary>
+         public LineEndingStyle GeneratedFileLineEndings { get; set; } = LineEndingStyle.CRLF;
+
+         /// <summary>
          /// Initializes a new instance of the Manager class with the specified template and host.
          /// </summary>
          /// <param name="host">The host to use for template generation.</param>
@@ -173,6 +178,13 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                {
                   string fileName = Path.Combine(OutputPath, block.Name);
                   string content = headerText + template.ToString(block.Start, block.Length) + footerText;
+                  if (string.Equals(Path.GetExtension(fileName), ".cs", StringComparison.OrdinalIgnoreCase))
+                  {
+                     content = content.Replace("\r\n", "\n").Replace('\r', '\n');
+                     if (GeneratedFileLineEndings == LineEndingStyle.CRLF)
+                        content = content.Replace("\n", "\r\n");
+                  }
+
                   generatedFileNames.Add(fileName);
                   CreateFile(fileName, content);
                   template.Remove(block.Start, block.Length);
