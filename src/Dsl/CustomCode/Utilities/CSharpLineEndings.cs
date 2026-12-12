@@ -20,18 +20,30 @@ namespace Sawczyn.EFDesigner.EFModel
       /// </summary>
       public static string Normalize(string content, LineEndingStyle style)
       {
-         if (content.Contains("@\"") || content.Contains("@$\"") || content.Contains("\"\"\""))
-         {
-            var root = CSharpSyntaxTree.ParseText(content, ParseOptions).GetRoot();
-            content = new EscapeMultilineStrings().Visit(root).ToFullString();
-         }
-
+         content = EscapeStringValues(content);
          content = content.Replace("\r\n", "\n").Replace('\r', '\n');
          return style == LineEndingStyle.LF ? content : content.Replace("\n", "\r\n");
       }
 
+      private static string EscapeStringValues(string content)
+      {
+         if (!content.Contains("@\"") && !content.Contains("@$\"") && !content.Contains("\"\"\""))
+            return content;
+
+         var root = CSharpSyntaxTree.ParseText(content, ParseOptions).GetRoot();
+         return new EscapeMultilineStrings().Visit(root).ToFullString();
+      }
+
       private sealed class EscapeMultilineStrings : CSharpSyntaxRewriter
       {
+         public override SyntaxTrivia VisitTrivia(SyntaxTrivia trivia)
+         {
+            // A generated file can be compiled with different preprocessor symbols.
+            return trivia.IsKind(SyntaxKind.DisabledTextTrivia)
+                      ? SyntaxFactory.DisabledText(EscapeStringValues(trivia.ToFullString()))
+                      : base.VisitTrivia(trivia);
+         }
+
          public override SyntaxNode VisitLiteralExpression(LiteralExpressionSyntax node)
          {
             if (!(node.Token.Value is string value) || node.Token.Text.IndexOfAny(LineBreaks) < 0 || node.ContainsDiagnostics)
@@ -65,6 +77,10 @@ namespace Sawczyn.EFDesigner.EFModel
                }
                else if (part is InterpolationSyntax hole)
                {
+                  // Regular interpolations supported newlines in expressions starting with C# 11.
+                  if (!raw)
+                     hole = hole.ReplaceTrivia(hole.DescendantTrivia(), (original, _) => InlineTrivia(original));
+
                   literal.Append('{')
                          .Append(hole.OpenBraceToken.TrailingTrivia.ToFullString())
                          .Append(hole.Expression.ToFullString())
@@ -83,6 +99,24 @@ namespace Sawczyn.EFDesigner.EFModel
 
             literal.Append('"');
             return SyntaxFactory.ParseExpression(literal.ToString(), options: ParseOptions).WithTriviaFrom(node);
+         }
+
+         private static SyntaxTrivia InlineTrivia(SyntaxTrivia trivia)
+         {
+            switch (trivia.Kind())
+            {
+               case SyntaxKind.EndOfLineTrivia:
+                  return SyntaxFactory.Space;
+
+               case SyntaxKind.SingleLineCommentTrivia:
+                  return SyntaxFactory.Comment("/*" + trivia.ToFullString().Substring(2).Replace("*/", "* /") + "*/");
+
+               case SyntaxKind.MultiLineCommentTrivia:
+                  return SyntaxFactory.Comment(trivia.ToFullString().Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' '));
+
+               default:
+                  return trivia;
+            }
          }
       }
    }

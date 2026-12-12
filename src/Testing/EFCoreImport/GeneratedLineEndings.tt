@@ -4,12 +4,16 @@
 <#@ import namespace="Sawczyn.EFDesigner.EFModel" #>
 <#
    const string literals = "class C { string Raw = \"\"\"\n    a\r\n    b\n    \"\"\"; "
-      + "string Verbatim = $@\"a{{\r\nb}}{1,2:D}\"; "
+      + "string Verbatim = $@\"a{{\r\nb}}{\n1,2:D}\"; "
       + "string InterpolatedRaw = $$\"\"\"\n    a{\r\n    b}{{1,2:D}}\n    \"\"\"; }";
-   const string expected = "class C { string Raw = \"a\\r\\nb\"; string Verbatim = $\"a{{\\r\\nb}}{1,2:D}\"; "
+   const string expected = "class C { string Raw = \"a\\r\\nb\"; string Verbatim = $\"a{{\\r\\nb}}{ 1,2:D}\"; "
       + "string InterpolatedRaw = $\"a{{\\r\\nb}}{1,2:D}\"; }";
    if (CSharpLineEndings.Normalize(literals, LineEndingStyle.LF) != expected)
       throw new InvalidOperationException("Normalizing C# changed a raw or interpolated string value.");
+
+   var conditional = "#if DEBUG\r\n" + literals + "\r\n#endif\r\n";
+   if (CSharpLineEndings.Normalize(conditional, LineEndingStyle.LF) != "#if DEBUG\n" + expected + "\n#endif\n")
+      throw new InvalidOperationException("Normalizing C# changed a string in an inactive preprocessor branch.");
 
    foreach (var version in new[] { EFVersion.EF6, EFVersion.EFCore })
    {
