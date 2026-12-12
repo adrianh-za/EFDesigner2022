@@ -555,7 +555,13 @@
                      string[] fkNames = GetForeignKeys(association, foreignKeyColumns).Select(x => x.Trim('"')).Select(x => $"\"{x}\"").ToArray();
 
                      if (fkNames.Length > 0)
-                        segments.Add($"HasForeignKey({string.Join(",",fkNames)})");
+                     {
+                        // Reference-to-reference mappings require the dependent entity type.
+                        if (association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany)
+                           segments.Add($"HasForeignKey({string.Join(",",fkNames)})");
+                        else
+                           segments.Add($"HasForeignKey<{association.Dependent.FullName}>({string.Join(",",fkNames)})");
+                     }
 
                      WriteSourceDeleteBehavior(association, segments);
 
