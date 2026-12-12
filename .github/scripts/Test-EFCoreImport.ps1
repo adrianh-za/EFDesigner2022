@@ -83,8 +83,8 @@ function Test-GeneratedModel([string]$fixtureName, [string]$json, [string]$frame
     Write-Host "Verified $fixtureName on $framework with EF Core $efVersion."
 }
 
-function Assert-ImportFixture([string]$parser, [string]$framework, [string]$project = 'EFCoreImport') {
-    $fixture = (Get-Item -LiteralPath (Join-Path $root "src/Testing/$project/bin/Release/$framework/EFCoreImport.dll")).FullName
+function Assert-ImportFixture([string]$parser, [string]$framework, [string]$fixtureProject = 'EFCoreImport') {
+    $fixture = (Get-Item -LiteralPath (Join-Path $root "src/Testing/$fixtureProject/bin/Release/$framework/EFCoreImport.dll")).FullName
     $fixtureModel = Read-ImportedModel $parser $fixture 'EFCoreImport.ImportContext'
     $project = $fixtureModel.Classes | Where-Object Name -EQ 'Project'
     $tag = $fixtureModel.Classes | Where-Object Name -EQ 'Tag'
@@ -98,7 +98,10 @@ function Assert-ImportFixture([string]$parser, [string]$framework, [string]$proj
         $tags.SourceMultiplicity -ne $many -or $tags.TargetMultiplicity -ne $many -or
         $project.BidirectionalAssociations.Count -ne 0 -or $tag.UnidirectionalAssociations.Count -ne 0 -or
         $tag.BidirectionalAssociations.Count -ne 0) {
-        throw 'The one-sided many-to-many mapping did not import as a single unidirectional association.'
+        $associations = @($project, $tag) | ForEach-Object {
+            [pscustomobject]@{ Class = $_.Name; Unidirectional = $_.UnidirectionalAssociations; Bidirectional = $_.BidirectionalAssociations }
+        } | ConvertTo-Json -Depth 4
+        throw "$([IO.Path]::GetFileName($parser)) on ${framework}: the one-sided many-to-many mapping did not import as a single unidirectional association. $associations"
     }
 
     $ownerLink = $project.UnidirectionalAssociations | Where-Object TargetPropertyName -EQ 'Owner'
