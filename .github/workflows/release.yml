@@ -1,0 +1,150 @@
+name: Release
+
+# Publishes a GitHub Release whenever master carries a VSIX version that has no release yet.
+# To release: bump the version stamps, add its changelog.txt entry, and merge to master.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Read the VSIX version and check for an existing release
+        id: version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [xml]$manifest = Get-Content -Raw src/DslPackage/source.extension.vsixmanifest
+          $version = $manifest.PackageManifest.Metadata.Identity.Version
+          if ($version -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw "Unexpected VSIX version '$version'." }
+          $tag = "v$version"
+
+          # The VSIX, DSL and assembly versions must agree before a release is cut.
+          $dsl = Get-Content -Raw src/Dsl/DslDefinition.dsl
+          $parts = 'MajorVersion', 'MinorVersion', 'Build', 'Revision' | ForEach-Object {
+            if ($dsl -notmatch " $_=`"(\d+)`"") { throw "DslDefinition.dsl has no $_." }
+            $Matches[1]
+          }
+          $stamps = [ordered]@{ 'src/Dsl/DslDefinition.dsl' = $parts -join '.' }
+          foreach ($file in 'src/Dsl/Properties/AssemblyInfo.cs', 'src/DslPackage/Properties/AssemblyInfo.cs') {
+            if ((Get-Content -Raw $file) -notmatch 'AssemblyVersion\("([\d.]+)"\)') { throw "$file has no AssemblyVersion." }
+            $stamps[$file] = $Matches[1]
+          }
+          $mismatches = $stamps.GetEnumerator() | Where-Object Value -ne $version
+          if ($mismatches) {
+            $mismatches | ForEach-Object { Write-Host "::error file=$($_.Key)::Version $($_.Value) does not match the VSIX version $version." }
+            throw 'Version stamps disagree.'
+          }
+
+          gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>$null
+          $exists = $LASTEXITCODE -eq 0
+          $global:LASTEXITCODE = 0
+          if ($exists) {
+            Write-Host "$tag already exists. Nothing to release."
+          } else {
+            Write-Host "$tag has no release yet. It will be built and published."
+          }
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "release=$((-not $exists).ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
+  build:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/windows-build.yml
+
+  tests:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/windows-tests.yml
+
+  publish:
+    needs: [version, build, tests]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: efdesigner-windows-x64-vsix
+          path: artifact
+
+      - name: Prepare the VSIX, checksum and release notes
+        shell: pwsh
+        run: |
+          $vsix = "EFDesigner-$env:VERSION.vsix"
+          Move-Item -LiteralPath artifact/Sawczyn.EFDesigner.EFModel.DslPackage.vsix -Destination $vsix
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $vsix).Hash.ToLowerInvariant()
+          "$hash  $vsix" | Set-Content -LiteralPath "$vsix.sha256" -NoNewline
+
+          # changelog.txt headings drop a trailing ".0" (4.2.9 for 4.2.9.0).
+          $headings = @($env:VERSION, ($env:VERSION -replace '\.0$', '')) | Select-Object -Unique
+          $lines = Get-Content -LiteralPath changelog.txt
+          $start = -1
+          for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($headings -contains $lines[$i].Trim()) { $start = $i; break }
+          }
+          if ($start -lt 0) { throw "changelog.txt has no entry for $env:VERSION. Add one before releasing." }
+
+          $entry = foreach ($line in $lines[($start + 1)..($lines.Count - 1)]) {
+            if ($line -match '^\S') { break }
+            if ($line.Trim()) { $line.Trim() }
+          }
+          if (-not $entry) { throw "The changelog entry for $env:VERSION is empty." }
+
+          @(
+            $entry
+            ''
+            '### Install'
+            ''
+            "Close Visual Studio, download ``$vsix`` below and run it. Requires Visual Studio 2022 or 2026 on Windows x64."
+            ''
+            "SHA-256: ``$hash``"
+            ''
+            "Built from $env:GITHUB_SHA."
+          ) | Set-Content -LiteralPath release-notes.md
+
+          "VSIX=$vsix" >> $env:GITHUB_ENV
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" "$VSIX" "$VSIX.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "EFDesigner $VERSION" \
+            --notes-file release-notes.md \
+            --latest
