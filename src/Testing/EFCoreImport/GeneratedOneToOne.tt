@@ -26,8 +26,8 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
 
    new BidirectionalAssociation(owner, profile)
    {
-      SourceMultiplicity = Multiplicity.One,
-      TargetMultiplicity = Multiplicity.ZeroOne,
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
       SourcePropertyName = "Owner",
       TargetPropertyName = "Profile",
       SourceRole = EndpointRole.Principal,
@@ -35,8 +35,8 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
    };
    new UnidirectionalAssociation(account, settings)
    {
-      SourceMultiplicity = Multiplicity.One,
-      TargetMultiplicity = Multiplicity.ZeroOne,
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
       TargetPropertyName = "Settings",
       SourceRole = EndpointRole.Principal,
       TargetRole = EndpointRole.Dependent
