@@ -234,7 +234,9 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
          {
             List<string> segments = base.GatherModelAttributeSegments(modelAttribute);
 
-            if (!string.IsNullOrEmpty(modelAttribute.InitialValue))
+            if (!string.IsNullOrWhiteSpace(modelAttribute.DatabaseDefaultValue))
+               segments.Add($"HasDefaultValueSql(\"{modelAttribute.DatabaseDefaultValue}\")");
+            else if (!string.IsNullOrEmpty(modelAttribute.InitialValue))
             {
                switch (modelAttribute.Type)
                {
@@ -272,13 +274,11 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                         segments.Add($"HasDefaultValue({enumFQN.Trim()}.{enumValue.Trim()})");
                      }
                      else
-                        segments.Add($"HasDefaultValue({modelAttribute.InitialValue})");
+                        segments.Add($"HasDefaultValue({GetInitialValueLiteral(modelAttribute)})");
 
                      break;
                }
             }
-            else if (!string.IsNullOrWhiteSpace(modelAttribute.DatabaseDefaultValue))
-               segments.Add($"HasDefaultValueSql(\"{modelAttribute.DatabaseDefaultValue}\")");
 
             if (!string.IsNullOrEmpty(modelAttribute.DatabaseCollation)
              && modelAttribute.DatabaseCollation != modelRoot.DatabaseCollationDefault

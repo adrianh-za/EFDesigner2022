@@ -23,12 +23,13 @@ function Read-ImportedModel([string]$parser, [string]$inputAssembly, [string]$co
     Get-Content -LiteralPath $json -Raw | ConvertFrom-Json
 }
 
-function Test-RegeneratedRelationships([string]$json) {
+function Test-GeneratedModel([string]$fixtureName, [string]$json) {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
     $installation = & $vswhere -latest -version '[18.12,19.0)' -property installationPath
     $transform = Join-Path $installation 'Common7/IDE/TextTransform.exe'
     $dsl = Join-Path $root 'src/Dsl/bin/Release'
-    $templates = Join-Path $scratch 'templates'
+    $testDirectory = Join-Path $scratch $fixtureName
+    $templates = Join-Path $testDirectory 'templates'
     [void][IO.Directory]::CreateDirectory($templates)
     # The standalone T4 host treats trailing newlines after a class feature block as generated text.
     Get-ChildItem -LiteralPath (Join-Path $root 'src/DslPackage/TextTemplates') -Filter '*.ttinclude' -File | ForEach-Object {
@@ -44,12 +45,14 @@ function Test-RegeneratedRelationships([string]$json) {
     }
     $design = Get-ChildItem "$env:WINDIR/Microsoft.NET/assembly/GAC_MSIL/System.Data.Entity.Design" -Recurse -Filter 'System.Data.Entity.Design.dll' |
         Select-Object -First 1 -ExpandProperty FullName
-    $template = Join-Path $root 'src/Testing/EFCoreImport/RegeneratedRelationships.tt'
-    & $transform -I $templates -P $dsl -r $design @references -a "!!ModelJson!$json" -out (Join-Path $scratch 'Regenerated.cs') $template
-    if ($LASTEXITCODE -ne 0) { throw 'Could not regenerate the relationship mapping.' }
+    $template = Join-Path $root "src/Testing/EFCoreImport/$fixtureName.tt"
+    $parameters = @('-a', "!!OutputDirectory!$testDirectory")
+    if ($json) { $parameters += @('-a', "!!ModelJson!$json") }
+    & $transform -I $templates -P $dsl -r $design @references @parameters -out (Join-Path $testDirectory 'Program.cs') $template
+    if ($LASTEXITCODE -ne 0) { throw "Could not generate the $fixtureName fixture." }
 
     $fixtureProject = [Security.SecurityElement]::Escape((Join-Path $root 'src/Testing/EFCoreImport/EFCoreImport.csproj'))
-    $testProject = Join-Path $scratch 'Regenerated.csproj'
+    $testProject = Join-Path $testDirectory "$fixtureName.csproj"
     @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -61,7 +64,7 @@ function Test-RegeneratedRelationships([string]$json) {
 </Project>
 "@ | Set-Content -LiteralPath $testProject
     & dotnet run --project $testProject --configuration Release
-    if ($LASTEXITCODE -ne 0) { throw 'The regenerated EF Core context did not build and load successfully.' }
+    if ($LASTEXITCODE -ne 0) { throw "The generated $fixtureName fixture did not build and verify successfully." }
 }
 
 function Assert-ImportFixture([string]$parser, [string]$framework) {
@@ -107,7 +110,8 @@ try {
     Assert-ImportFixture $parser9 'net9.0'
     Assert-ImportFixture $parser10 'net10.0'
     Assert-ImportFixture $parser11 'net11.0'
-    Test-RegeneratedRelationships (Join-Path $scratch 'EFCoreImport.ImportContext.json')
+    Test-GeneratedModel 'RegeneratedRelationships' (Join-Path $scratch 'EFCoreImport.ImportContext.json')
+    Test-GeneratedModel 'GeneratedDefaultValues'
 
     $wrongVersion = Join-Path $root 'src/Testing/EFCoreImport/bin/Release/net10.0/EFCoreImport.dll'
     $diagnostic = & $parser9 $wrongVersion (Join-Path $scratch 'wrong-version.json') 2>&1 | Out-String
