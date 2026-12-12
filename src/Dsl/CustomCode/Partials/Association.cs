@@ -383,6 +383,17 @@ namespace Sawczyn.EFDesigner.EFModel
          return Source?.ModelRoot?.Classes.FirstOrDefault(x => x.IsAssociationClass && x.DescribedAssociationElementId == Id);
       }
 
+      internal bool SupportsJoinDeleteActions()
+      {
+         ModelRoot model = Source?.ModelRoot;
+         return Is(Multiplicity.ZeroMany, Multiplicity.ZeroMany)
+             && model?.IsEFCore5Plus == true
+             && (this is BidirectionalAssociation || model.IsEFCore7Plus)
+             && Persistent && Source.Persistent && Target?.Persistent == true
+             && !Source.IsDependentType && !Target.IsDependentType
+             && GetAssociationClass() == null;
+      }
+
       internal string GetJoinColumnNameError(bool sourceEnd)
       {
          string columns = sourceEnd ? SourceFKColumnName : TargetFKColumnName;

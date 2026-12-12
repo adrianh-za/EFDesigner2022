@@ -15,13 +15,20 @@ namespace Sawczyn.EFDesigner.EFModel
    public static class PresentationHelper
    {
       /// <summary>
-      ///    Determine delete behavior on the principal end
+      ///    Determine delete behavior for the diagram's cascade indicators.
       /// </summary>
       /// <param name="association">Association to interrogate</param>
       /// <param name="sourceAction">Result of calculation for source side</param>
       /// <param name="targetAction">Result of calculation for target side</param>
       private static void GetEffectiveDeleteAction(Association association, out DeleteAction? sourceAction, out DeleteAction? targetAction)
       {
+         if (association.SupportsJoinDeleteActions())
+         {
+            sourceAction = association.SourceDeleteAction;
+            targetAction = association.TargetDeleteAction;
+            return;
+         }
+
          sourceAction = null;
 
          if (association.SourceRole == EndpointRole.Principal)

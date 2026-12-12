@@ -1,3 +1,5 @@
+using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -86,6 +88,45 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
          finally
          {
             File.Delete(modelFile);
+         }
+      }
+
+      [TestMethod]
+      [DataRow(true, DeleteAction.Cascade, DeleteAction.None)]
+      [DataRow(false, DeleteAction.None, DeleteAction.Cascade)]
+      [DataRow(true, DeleteAction.Default, DeleteAction.Default)]
+      public void RedrawsImplicitJoinUsingSavedDeleteActions(bool bidirectional, DeleteAction sourceAction, DeleteAction targetAction)
+      {
+         using (var store = new Store(typeof(EFModelDomainModel)))
+         {
+            Association association = CreateAssociation(store, null, null, compositeTarget: false, bidirectional: bidirectional);
+            ModelRoot model = association.Source.ModelRoot;
+            AssociationConnector connector;
+            using (Transaction transaction = store.TransactionManager.BeginTransaction("Set up connector", true))
+            {
+               connector = bidirectional
+                              ? (AssociationConnector)new BidirectionalConnector(store)
+                              : new UnidirectionalConnector(store);
+               connector.ModelElement = association;
+               model.ShowCascadeDeletes = false;
+               association.SourceDeleteAction = sourceAction;
+               association.TargetDeleteAction = targetAction;
+               transaction.Commit();
+            }
+
+            bool configuredCascade = sourceAction == DeleteAction.Cascade || targetAction == DeleteAction.Cascade;
+            foreach (bool showCascade in new[] { true, false, true })
+            {
+               using (Transaction transaction = store.TransactionManager.BeginTransaction("Toggle cascade styling"))
+               {
+                  model.ShowCascadeDeletes = showCascade;
+                  transaction.Commit();
+               }
+
+               bool highlighted = showCascade && configuredCascade;
+               Assert.AreEqual(highlighted, connector.Color.ToArgb() == Color.Red.ToArgb());
+               Assert.AreEqual(highlighted ? DashStyle.Dash : DashStyle.Solid, connector.DashStyle);
+            }
          }
       }
 

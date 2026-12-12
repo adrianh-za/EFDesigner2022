@@ -72,11 +72,7 @@ namespace Sawczyn.EFDesigner.EFModel
             }
 
             bool isOwnedAssociation = association.Source.IsDependentType || association.Target.IsDependentType;
-            bool supportsJoinDeleteActions = isManyToMany
-                                          && modelRoot.IsEFCore5Plus
-                                          && (bidirectionalAssociation != null || modelRoot.IsEFCore7Plus)
-                                          && association.Persistent && association.Source.Persistent && association.Target.Persistent
-                                          && association.GetAssociationClass() == null;
+            bool supportsJoinDeleteActions = association.SupportsJoinDeleteActions();
 
             // Both ends of an implicit join are principals of their own foreign keys.
             if (isOwnedAssociation || !(isManyToMany ? supportsJoinDeleteActions : association.SourceRole == EndpointRole.Principal))
