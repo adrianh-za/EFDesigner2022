@@ -3,7 +3,8 @@
   <Metadata>
     <Identity Id="adrianh-za.EFDesigner2022" Version="4.2.9.1" Language="en-US" Publisher="adrianh-za" />
     <DisplayName>Entity Framework Visual Editor</DisplayName>
-    <Description>Entity Framework visual editor for EF6, EFCore and beyond.</Description>
+    <Description>Entity Framework visual editor for EF6, EF Core and beyond. Created by Michael Sawczyn; this fork is maintained by adrianh-za.</Description>
+    <License>LICENSE</License>
     <Icon>Logo.ico</Icon>
   </Metadata>
   <Installation InstalledByMsi="false" AllUsers="true">

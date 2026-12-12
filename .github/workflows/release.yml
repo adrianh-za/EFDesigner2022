@@ -17,6 +17,8 @@ concurrency:
 
 jobs:
   version:
+    # workflow_dispatch can pick any branch; only master may publish.
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -55,9 +57,15 @@ jobs:
             throw 'Version stamps disagree.'
           }
 
-          gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>$null
-          $exists = $LASTEXITCODE -eq 0
-          $global:LASTEXITCODE = 0
+          $lookup = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>&1 | Out-String
+          if ($LASTEXITCODE -eq 0) {
+            $exists = $true
+          } elseif ($lookup -match 'HTTP 404') {
+            $exists = $false
+            $global:LASTEXITCODE = 0
+          } else {
+            throw "Could not check for tag ${tag}: $lookup"
+          }
           if ($exists) {
             Write-Host "$tag already exists. Nothing to release."
           } else {
@@ -136,6 +144,8 @@ jobs:
             "SHA-256: ``$hash``"
             ''
             "Built from $env:GITHUB_SHA."
+            ''
+            'EFDesigner was created by [Michael Sawczyn](https://github.com/msawczyn/EFDesigner2022). This fork builds on [Marin Bonacci''s fork](https://github.com/mbonacci/EFDesigner2022).'
           ) | Set-Content -LiteralPath release-notes.md
 
           "VSIX=$vsix" >> $env:GITHUB_ENV
