@@ -18,12 +18,32 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
          return new[] { "src/Examples", "src/Testing" }
                .Select(folder => Path.Combine(root, folder))
                .Where(Directory.Exists)
-               .SelectMany(folder => Directory.GetFiles(folder, "*.efmodel", SearchOption.AllDirectories))
-               .Where(path => path.IndexOf(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) < 0
-                           && path.IndexOf(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) < 0)
+               .SelectMany(FindModels)
                .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
                .Select(path => new object[] { path.Substring(root.Length + 1) });
       }
+
+      private static IEnumerable<string> FindModels(string folder)
+      {
+         // Walk by hand: build output folders can hold paths too long for .NET Framework's recursive search.
+         var pending = new Stack<string>();
+         pending.Push(folder);
+         while (pending.Count > 0)
+         {
+            string current = pending.Pop();
+            foreach (string file in Directory.GetFiles(current, "*.efmodel"))
+               yield return file;
+
+            foreach (string child in Directory.GetDirectories(current))
+            {
+               string name = Path.GetFileName(child);
+               if (!SkippedFolders.Contains(name))
+                  pending.Push(child);
+            }
+         }
+      }
+
+      private static readonly HashSet<string> SkippedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "bin", "obj", "packages", "node_modules", ".vs" };
 
       [TestMethod]
       [DynamicData(nameof(CommittedModels))]
@@ -124,10 +144,14 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
 
       private static string FindRepositoryRoot()
       {
-         for (DirectoryInfo directory = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); directory != null; directory = directory.Parent)
+         // The test host's base directory can be the runner's folder, so start from this assembly and the working folder.
+         foreach (string start in new[] { Path.GetDirectoryName(typeof(SerializationRoundTripTest).Assembly.Location), Environment.CurrentDirectory })
          {
-            if (Directory.Exists(Path.Combine(directory.FullName, "src", "Examples")))
-               return directory.FullName;
+            for (DirectoryInfo directory = new DirectoryInfo(start); directory != null; directory = directory.Parent)
+            {
+               if (Directory.Exists(Path.Combine(directory.FullName, "src", "Examples")))
+                  return directory.FullName;
+            }
          }
 
          throw new DirectoryNotFoundException("Could not find the repository root above the test output folder.");
