@@ -18,6 +18,7 @@ var table = StoreObjectIdentifier.Table("ProjectTags");
 var sourceKey = join.GetForeignKeys().Single(key => key.PrincipalEntityType.ClrType == typeof(Project));
 var targetKey = join.GetForeignKeys().Single(key => key.PrincipalEntityType.ClrType == typeof(Tag));
 if (join.GetTableName() != table.Name || string.Join(",", sourceKey.Properties.Select(p => p.GetColumnName(table))) != "project_ref,project_edition" ||
+    string.Join(",", sourceKey.PrincipalKey.Properties.Select(p => p.Name)) != "Id,Edition" ||
     targetKey.Properties.Single().GetColumnName(table) != "tag_ref")
    throw new InvalidOperationException("The regenerated join did not preserve its table and ordered foreign keys.");
 Console.WriteLine("Regenerated EF Core relationships match the imported foreign-key mappings.");
@@ -65,6 +66,14 @@ private sealed class FixtureGenerator : EFCore5ModelGenerator
 
    public void WriteRelationships(ModelClass project)
    {
+      Association tags = Association.GetLinksToTargets(project).Single(a => a.JoinTableName == "ProjectTags");
+      string targetColumn = tags.TargetFKColumnName;
+      tags.TargetFKColumnName = " \t ";
+      if (!BuildManyToManyJoin(tags, tags.JoinTableName).Contains("HasForeignKey(\"Tag_Id\")"))
+         throw new InvalidOperationException("A whitespace-only list did not use the default target join column.");
+
+      tags.TargetFKColumnName = targetColumn;
+      tags.SourceFKColumnName = string.Join(" , ", tags.SourceFKColumnName.Split(',').Select(name => " " + name + " "));
       WriteUnidirectionalNonDependentAssociations(project, new List<Association>(), new List<string>());
    }
 }

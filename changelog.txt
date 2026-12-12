@@ -1,5 +1,13 @@
 4.2.9
    - Added support for reverse engineering EF Core 11 assemblies.
+   - Added an EF Core 11 Web API sample with SQLite persistence and a composite many-to-many join.
+   - Added Windows x64 VSIX build and test workflows. Updated the README with CI badges, compatibility and installation guidance, and project acknowledgements.
+   - Fixed EF Core 11 relationship and nullable enum imports, including regeneration of one-sided foreign keys and ordered many-to-many join columns.
+   - Fixed persistence in the EF6 Person-Address and Pets samples, duplicate event handling in Pets, and the Course code-generation template paths and metadata.
+   - Added EF Core 9 and 10 assembly importers with automatic parser selection and VSIX packaging.
+   - Fixed EF Core one-to-one code generation when the dependent defines the foreign key.
+   - Fixed generated decimal literals and made explicit SQL defaults take precedence over initial values. Preserved quotes, backslashes, and line breaks in SQL defaults.
+   - Validated custom EF Core many-to-many join columns against each endpoint's key, including inherited composite keys. Blank lists use the generated defaults.
 
 4.2.8
    - Better handling of N-N relations in assembly parser

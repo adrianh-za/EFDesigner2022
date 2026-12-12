@@ -383,7 +383,47 @@ namespace Sawczyn.EFDesigner.EFModel
          return Source?.ModelRoot?.Classes.FirstOrDefault(x => x.IsAssociationClass && x.DescribedAssociationElementId == Id);
       }
 
+      internal string GetJoinColumnNameError(bool sourceEnd)
+      {
+         string columns = sourceEnd ? SourceFKColumnName : TargetFKColumnName;
+         if (string.IsNullOrWhiteSpace(columns)
+          || !Is(Multiplicity.ZeroMany, Multiplicity.ZeroMany)
+          || Source?.ModelRoot?.IsEFCore5Plus != true
+          || Target == null
+          || !Persistent || !Source.Persistent || !Target.Persistent
+          || Source.IsDependentType || Target.IsDependentType
+          || GetAssociationClass() != null)
+            return null;
+
+         ModelClass endpoint = sourceEnd ? Source : Target;
+         string end = sourceEnd ? "End 1" : "End 2";
+         int expectedCount = endpoint.AllIdentityAttributes.Count();
+         string[] names = columns.Split(',');
+         int suppliedCount = names.Count(name => !string.IsNullOrWhiteSpace(name));
+         if (suppliedCount != expectedCount)
+            return $"{GetDisplayText()}: {end} ({endpoint.Name}) requires {expectedCount} join column name(s). {suppliedCount} supplied.";
+
+         if (names.Length != suppliedCount)
+            return $"{GetDisplayText()}: {end} ({endpoint.Name}) has an empty join column name. Remove extra commas or enter a name for each column.";
+
+         return null;
+      }
+
       #region Validations
+
+      [ValidationMethod(ValidationCategories.Open | ValidationCategories.Save | ValidationCategories.Menu)]
+      [UsedImplicitly]
+      [SuppressMessage("CodeQuality", "IDE0051:Remove unused private members", Justification = "Called by validation")]
+      private void JoinColumnNamesMatchIdentityProperties(ValidationContext context)
+      {
+         string sourceError = GetJoinColumnNameError(sourceEnd: true);
+         if (sourceError != null)
+            context.LogError(sourceError, "AEJoinColumnNames", this);
+
+         string targetError = GetJoinColumnNameError(sourceEnd: false);
+         if (targetError != null)
+            context.LogError(targetError, "AEJoinColumnNames", this);
+      }
 
       [ValidationMethod(ValidationCategories.Save | ValidationCategories.Menu)]
       [UsedImplicitly]
