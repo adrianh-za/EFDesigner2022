@@ -2,6 +2,7 @@
    - Added per-end Cascade and NoAction delete behavior for implicit EF Core many-to-many joins. Existing models with the default settings keep their existing mappings.
    - Added a per-model setting for CRLF or LF line endings in generated C# files, defaulting to CRLF.
    - Added versioned GitHub releases. Each new VSIX version merged to master is published with its checksum and changelog entry.
+   - The fork now installs under its own extension ID. Uninstall the original EFDesigner, or an earlier fork build, before installing.
 
 4.2.9
    - Added support for reverse engineering EF Core 11 assemblies.

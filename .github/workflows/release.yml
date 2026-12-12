@@ -131,6 +131,8 @@ jobs:
             ''
             "Close Visual Studio, download ``$vsix`` below and run it. Requires Visual Studio 2022 or 2026 on Windows x64."
             ''
+            "This fork installs as its own extension. Uninstall the original EFDesigner, or a fork build from before 4.2.9.1, first, because both register the same .efmodel designer."
+            ''
             "SHA-256: ``$hash``"
             ''
             "Built from $env:GITHUB_SHA."
