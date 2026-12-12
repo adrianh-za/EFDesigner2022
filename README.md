@@ -34,7 +34,7 @@ Releases follow the VSIX version. When `master` carries a version that has no `v
 
 ## Release highlights
 
-**4.2.9.1** adds per-end delete actions for implicit EF Core many-to-many joins and a per-model choice of CRLF or LF for generated C# files. The 4.2.9 series adds EF Core 9, 10 and 11 assembly importers and improves relationship metadata import. See [the changelog](changelog.txt) for detailed release history.
+**4.2.9.2** moves the EF Core 5 to 8 importers onto the shared parser, keeps EF Core's column name for the blank end of a one-sided many-to-many join, escapes string and char defaults, and picks the database provider's UTC timestamp function. **4.2.9.1** adds per-end delete actions for implicit EF Core many-to-many joins and a per-model choice of CRLF or LF for generated C# files. The 4.2.9 series adds EF Core 9, 10 and 11 assembly importers and improves relationship metadata import. See [the changelog](changelog.txt) for detailed release history.
 
 ## Acknowledgements
 

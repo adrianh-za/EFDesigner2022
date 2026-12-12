@@ -1,4 +1,4 @@
-Unreleased (rename to the new version when it is bumped)
+4.2.9.2
    - The EF Core 5, 6, 7 and 8 importers now share the EF Core 9-11 parser, so they get its relationship, nullable enum and context selection fixes. The importer tries the parser that matches the EF assembly next to the input first.
    - The importer uses the application's IDesignTimeDbContextFactory when it has one, and warns when it falls back to the InMemory provider, which can't supply table and column names.
    - Fixed: naming only one end of a unidirectional many-to-many join no longer renames the other end to {Class}_{Key}. The blank end keeps EF Core's convention name ({navigation or class}{key}). Upgrade note: a model that relied on the old name will see a migration that renames that column; set the column name explicitly to keep it.

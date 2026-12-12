@@ -17,5 +17,5 @@ using System.Runtime.InteropServices;
 
 [assembly : ComVisible(false)]
 
-[assembly : AssemblyVersion("4.2.9.1")]
-[assembly : AssemblyFileVersion("4.2.9.1")]
+[assembly : AssemblyVersion("4.2.9.2")]
+[assembly : AssemblyFileVersion("4.2.9.2")]
