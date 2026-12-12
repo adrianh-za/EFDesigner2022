@@ -374,7 +374,8 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
          {
             string value = modelAttribute.InitialValue;
 
-            switch (modelAttribute.PrimitiveType)
+            // PrimitiveType maps String to string but leaves Char as Char.
+            switch (modelAttribute.PrimitiveType?.ToLowerInvariant())
             {
                case "string":
                   if (value.Trim() == "null")
