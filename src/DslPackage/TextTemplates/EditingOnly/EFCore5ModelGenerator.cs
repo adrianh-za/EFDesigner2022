@@ -235,7 +235,13 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
             List<string> segments = base.GatherModelAttributeSegments(modelAttribute);
 
             if (!string.IsNullOrWhiteSpace(modelAttribute.DatabaseDefaultValue))
-               segments.Add($"HasDefaultValueSql(\"{modelAttribute.DatabaseDefaultValue}\")");
+            {
+               string defaultSql = modelAttribute.DatabaseDefaultValue.Replace("\\", "\\\\")
+                                                 .Replace("\"", "\\\"")
+                                                 .Replace("\r", "\\r")
+                                                 .Replace("\n", "\\n");
+               segments.Add($"HasDefaultValueSql(\"{defaultSql}\")");
+            }
             else if (!string.IsNullOrEmpty(modelAttribute.InitialValue))
             {
                switch (modelAttribute.Type)

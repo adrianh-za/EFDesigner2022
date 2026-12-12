@@ -31,6 +31,7 @@ using (store.TransactionManager.BeginTransaction("Create default-value fixture")
    AddAttribute(row, "State", "Status", "Status.Active");
    AddAttribute(row, "CreatedAt", "DateTime", "DateTime.UtcNow");
    AddAttribute(row, "Priority", "Int32", "7", "42");
+   AddAttribute(row, "EscapedText", "String", "fallback", "'a\"b\\c\r\nd'");
    AddAttribute(row, "SqlOnly", "Int32", databaseDefault: "43");
    AddAttribute(row, "Unconfigured", "Int32");
 
@@ -56,6 +57,7 @@ AssertLiteral(nameof(DefaultRow.Marker), 'x');
 AssertLiteral(nameof(DefaultRow.State), Status.Active);
 AssertSql(nameof(DefaultRow.CreatedAt), "CURRENT_TIMESTAMP");
 AssertSql(nameof(DefaultRow.Priority), "42");
+AssertSql(nameof(DefaultRow.EscapedText), "'a\"b\\c\r\nd'");
 AssertSql(nameof(DefaultRow.SqlOnly), "43");
 AssertSql(nameof(DefaultRow.Unconfigured), null);
 
@@ -65,7 +67,7 @@ var before = DateTime.UtcNow.AddSeconds(-1);
 db.Database.ExecuteSqlRaw("INSERT INTO DefaultRows DEFAULT VALUES");
 var row = db.Set<DefaultRow>().Single();
 if (row.CreatedAt is not DateTime createdAt || createdAt < before || createdAt > DateTime.UtcNow ||
-    row.Priority != 42 || row.SqlOnly != 43)
+    row.Priority != 42 || row.EscapedText != "a\"b\\c\r\nd" || row.SqlOnly != 43)
    throw new InvalidOperationException("SQLite did not apply the expected UTC timestamp and explicit defaults.");
 
 Console.WriteLine("Generated EF Core defaults match the SQLite metadata and store-generated values.");
