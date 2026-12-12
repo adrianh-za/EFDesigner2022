@@ -358,7 +358,8 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
             {
                value = value.Trim();
                // Only a bare numeric literal takes the suffix: expressions such as decimal.Zero or 1m stay as written.
-               if (System.Text.RegularExpressions.Regex.IsMatch(value, @"^[+-]?(\d[\d_]*(\.\d[\d_]*)?|\.\d[\d_]*)([eE][+-]?\d+)?$"))
+               // The designer accepts the same numbers (ModelAttribute.IsValidDecimalInitialValue). Keep the two patterns in step.
+               if (System.Text.RegularExpressions.Regex.IsMatch(value, @"^[+-]?(\d+(_+\d+)*(\.\d+(_+\d+)*)?|\.\d+(_+\d+)*)([eE][+-]?\d+)?$"))
                   value += "m";
             }
 

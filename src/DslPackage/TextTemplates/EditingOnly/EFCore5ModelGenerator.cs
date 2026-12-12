@@ -515,6 +515,15 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
 
                List<string> segments = new List<string>();
                bool required = false;
+               string[] foreignKeys = Array.Empty<string>();
+
+               // The designer and importer keep a non-join foreign key's column names in TargetFKColumnName, whichever
+               // end is dependent. Older models could hold them in SourceFKColumnName when the source was dependent.
+               string foreignKeyColumnNames = association.Dependent == null
+                                                 ? null
+                                                 : !string.IsNullOrWhiteSpace(association.TargetFKColumnName) || association.SourceRole != EndpointRole.Dependent
+                                                    ? association.TargetFKColumnName
+                                                    : association.SourceFKColumnName;
 
                segments.Add($"modelBuilder.Entity<{modelClass.FullName}>()");
 
@@ -542,6 +551,14 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                   case Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany:
                      segments.Add($"WithMany(p => p.{association.SourcePropertyName})");
 
+                     // Name the foreign key properties so the configured column names can be applied to them.
+                     if (association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany && !string.IsNullOrWhiteSpace(foreignKeyColumnNames))
+                     {
+                        foreignKeys = GetForeignKeys(association, foreignKeyColumns).Select(x => x.Trim('"')).Select(x => $"\"{x}\"").ToArray();
+                        if (foreignKeys.Length > 0)
+                           segments.Add($"HasForeignKey({string.Join(", ", foreignKeys)})");
+                     }
+
                      if (association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany)
                      {
                         ModelClass associationClass = modelClass.Store.ElementDirectory.AllElements
@@ -562,22 +579,25 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                   case Sawczyn.EFDesigner.EFModel.Multiplicity.One:
                   case Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne:
                      segments.Add($"WithOne(p => p.{association.SourcePropertyName})");
-                     string[] fkNames = GetForeignKeys(association, foreignKeyColumns).Select(x => x.Trim('"')).Select(x => $"\"{x}\"").ToArray();
+                     foreignKeys = GetForeignKeys(association, foreignKeyColumns).Select(x => x.Trim('"')).Select(x => $"\"{x}\"").ToArray();
 
-                     if (fkNames.Length > 0)
+                     if (foreignKeys.Length > 0)
                      {
                         // Reference-to-reference mappings require the dependent entity type.
                         if (association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany)
-                           segments.Add($"HasForeignKey({string.Join(",",fkNames)})");
+                           segments.Add($"HasForeignKey({string.Join(",",foreignKeys)})");
                         else
-                           segments.Add($"HasForeignKey<{association.Dependent.FullName}>({string.Join(",",fkNames)})");
+                           segments.Add($"HasForeignKey<{association.Dependent.FullName}>({string.Join(",",foreignKeys)})");
                      }
 
-                     WriteSourceDeleteBehavior(association, segments);
+                     // In a one-to-one, a dependent that must have its principal gets a required foreign key.
+                     if (association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany)
+                        required = IsPrincipalRequired(association);
 
-                     if (required
-                      && (association.SourceMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One
-                       || association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One))
+                     WriteSourceDeleteBehavior(association, segments);
+                     WriteRequiredOneToOneDeleteBehavior(association, required, segments);
+
+                     if (required)
                         segments.Add("IsRequired()");
 
                      break;
@@ -615,26 +635,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                   Output(segments);
                }
 
-               if (association.Dependent == association.Target && !string.IsNullOrEmpty(association.TargetFKColumnName))
-               {
-                  string fk = association.GetForeignKeyPropertyNames().FirstOrDefault();
-
-                  if (string.IsNullOrEmpty(fk))
-                     fk = association.TargetFKColumnName;
-
-                  string requiredIndicator = association.SourceMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.One ? "?" : string.Empty;
-                  Output($"modelBuilder.Entity<{association.Target.FullName}>().Property<{association.Source.AllIdentityAttributes.First().CLRType}{requiredIndicator}>(\"{fk}\").HasColumnName(\"{association.TargetFKColumnName}\");");
-               }
-
-               if (association.Dependent == association.Source && !string.IsNullOrEmpty(association.SourceFKColumnName))
-               {
-                  string fk = association.GetForeignKeyPropertyNames().FirstOrDefault();
-                  if (string.IsNullOrEmpty(fk))
-                     fk = association.SourceFKColumnName;
-
-                  string requiredIndicator = association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.One ? "?" : string.Empty;
-                  Output($"modelBuilder.Entity<{association.Source.FullName}>().Property<{association.Target.AllIdentityAttributes.First().CLRType}{requiredIndicator}>(\"{fk}\").HasColumnName(\"{association.SourceFKColumnName}\");");
-               }
+               WriteForeignKeyColumnNames(association, foreignKeys, foreignKeyColumnNames, $"{association.Source.Name}.{association.TargetPropertyName}");
 
             }
          }

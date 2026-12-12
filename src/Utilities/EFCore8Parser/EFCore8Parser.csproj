@@ -2,6 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <EfCoreVersion>8.0.34</EfCoreVersion>
+    <BundleSqlServerProvider>true</BundleSqlServerProvider>
   </PropertyGroup>
 
   <Import Project="..\EFCoreParser\EFCoreParser.props" />

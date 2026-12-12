@@ -7,8 +7,12 @@
     <Compile Include="$(MSBuildThisFileDirectory)Program.cs" Link="Program.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Parser.cs" Link="Parser.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)IModelExtensions.cs" Link="IModelExtensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)PackageAssetResolver.cs" Link="PackageAssetResolver.cs" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="$(EfCoreVersion)" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EfCoreVersion)" />
+    <!-- The EF Core 5-8 parsers have always carried the SQL Server provider, so an application can be imported
+         without it in the build output even when no NuGet packages folder holds it. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="$(EfCoreVersion)" Condition="'$(BundleSqlServerProvider)' == 'true'" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\ParsingModels\ParsingModels.csproj" />
   </ItemGroup>

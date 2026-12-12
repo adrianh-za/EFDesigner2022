@@ -24,12 +24,12 @@ function Read-ImportedModel([string]$parser, [string]$inputAssembly, [string]$co
 }
 
 function Test-GeneratedModel([string]$fixtureName, [string]$json, [string]$framework = 'net11.0', [string]$efVersion = '11.0.1',
-                             [string]$BuildDirectory) {
+                             [string]$BuildDirectory, [string]$Variant) {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
     $installation = & $vswhere -latest -version '[18.12,19.0)' -property installationPath
     $transform = Join-Path $installation 'Common7/IDE/TextTransform.exe'
     $dsl = Join-Path $root 'src/Dsl/bin/Release'
-    $testDirectory = Join-Path $scratch "$fixtureName-$framework"
+    $testDirectory = Join-Path $scratch (@($fixtureName, $Variant, $framework) -ne '' -join '-')
     $templates = Join-Path $testDirectory 'templates'
     [void][IO.Directory]::CreateDirectory($templates)
     # Use the shipped include files byte for byte.
@@ -47,6 +47,7 @@ function Test-GeneratedModel([string]$fixtureName, [string]$json, [string]$frame
     $template = Join-Path $root "src/Testing/EFCoreImport/$fixtureName.tt"
     $parameters = @('-a', "!!OutputDirectory!$testDirectory", '-a', "!!EFPackageVersion!$efVersion")
     if ($json) { $parameters += @('-a', "!!ModelJson!$json") }
+    if ($Variant) { $parameters += @('-a', "!!Variant!$Variant") }
     & $transform -I $templates -P $dsl -r $design @references @parameters -out (Join-Path $testDirectory 'Program.cs') $template
     if ($LASTEXITCODE -ne 0) { throw "Could not generate the $fixtureName fixture." }
 
@@ -80,7 +81,7 @@ function Test-GeneratedModel([string]$fixtureName, [string]$json, [string]$frame
         $env:DOTNET_ROLL_FORWARD = $previousRollForward
     }
     if ($LASTEXITCODE -ne 0) { throw "The generated $fixtureName fixture did not build and verify successfully on $framework." }
-    Write-Host "Verified $fixtureName on $framework with EF Core $efVersion."
+    Write-Host "Verified $fixtureName$(if ($Variant) { " ($Variant)" }) on $framework with EF Core $efVersion."
 }
 
 function Assert-ImportFixture([string]$parser, [string]$framework, [string]$fixtureProject = 'EFCoreImport') {
@@ -121,6 +122,21 @@ function Assert-ImportFixture([string]$parser, [string]$framework, [string]$fixt
     Write-Host "Verified $([IO.Path]::GetFileNameWithoutExtension($parser)) importing $framework relationships and nullable enums."
 }
 
+# A SQL Server class library built with default copy settings has its provider in its .deps.json but not in its
+# build output. The EF Core 6 and 8 parsers carry the provider; the EF Core 10 parser finds it in the NuGet packages.
+function Assert-SqlServerImport([string]$parser, [string]$framework) {
+    $fixture = Join-Path $root "src/Testing/EFCoreImport.SqlServer/bin/Release/$framework"
+    if (Test-Path -LiteralPath (Join-Path $fixture 'Microsoft.EntityFrameworkCore.SqlServer.dll')) {
+        throw "The $framework SQL Server fixture copied its provider to the build output, so it no longer tests the default layout."
+    }
+    $model = Read-ImportedModel $parser (Get-Item -LiteralPath (Join-Path $fixture 'SqlServerImport.dll')).FullName 'SqlServerImport.SqlServerContext'
+    $row = $model.Classes | Where-Object Name -EQ 'Row'
+    if ($row.TableName -ne 'Rows') {
+        throw "$([IO.Path]::GetFileName($parser)) did not import the $framework SQL Server class library's Row entity."
+    }
+    Write-Host "Verified $([IO.Path]::GetFileNameWithoutExtension($parser)) importing a $framework SQL Server class library with default copy settings."
+}
+
 try {
     $parser11 = Get-Parser 11 'net11.0'
     $parser7 = Get-Parser 7 'net8.0'
@@ -133,11 +149,16 @@ try {
     Assert-ImportFixture $parser9 'net9.0'
     Assert-ImportFixture $parser10 'net10.0'
     Assert-ImportFixture $parser11 'net11.0'
+    Assert-SqlServerImport (Get-Parser 6 'net8.0') 'net6.0'
+    Assert-SqlServerImport $parser8 'net8.0'
+    Assert-SqlServerImport $parser10 'net10.0'
     $importJson = Join-Path $scratch 'EFCoreImport.ImportContext.json'
     foreach ($target in @(@('net9.0', '9.0.23'), @('net10.0', '10.0.16'), @('net11.0', '11.0.1'))) {
         Test-GeneratedModel 'RegeneratedRelationships' $importJson $target[0] $target[1]
         Test-GeneratedModel 'GeneratedDefaultValues' $null $target[0] $target[1]
         Test-GeneratedModel 'GeneratedOneToOne' $null $target[0] $target[1]
+        Test-GeneratedModel 'GeneratedOneToOne' $null $target[0] $target[1] -Variant 'Legacy'
+        Test-GeneratedModel 'GeneratedJoinColumns' $null $target[0] $target[1]
     }
     Test-GeneratedModel 'GeneratedLineEndings' -BuildDirectory 'EFCore'
 

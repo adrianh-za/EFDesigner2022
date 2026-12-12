@@ -103,5 +103,23 @@ escapes included (`"tab\there"` is a tab). An unquoted value is plain text and i
 `C:\temp` stays a backslash. `DateTime.UtcNow` and `DateTime.Now` also become a database default that matches
 the provider at run time (for example `SYSUTCDATETIME()` on SQL Server and `CURRENT_TIMESTAMP` on SQLite).
 
+### Required Relationships
+
+The model's **Enforce Required Relationships** property controls one-to-one associations whose principal end
+is required (multiplicity 1). When it's on, the dependent gets a required, non-nullable foreign key, so the
+database won't hold a dependent without its principal. If the association's delete action is left at Default,
+deleting the principal is blocked (`DeleteBehavior.NoAction`) instead of following EF Core's cascade default for
+required relationships. Set the delete action to Cascade to delete the dependent with its principal.
+
+New models turn the property on. Models saved by earlier versions of the designer don't have it, so they load
+with it off and keep generating the mappings they always have: an optional foreign key, and EF Core's default
+delete behavior for an optional relationship. Turning it on for an existing model changes the schema, so plan
+the migration first:
+
+- The foreign key columns become `NOT NULL`. The migration fails if any rows hold `NULL` in them; give those
+  rows a principal or remove them first.
+- Deleting a principal that still has a dependent fails unless its delete action is Cascade. Before, EF Core
+  set the dependent's foreign key to `NULL` when the dependent was loaded.
+
 ### Next Step 
 [Contributing](Development)

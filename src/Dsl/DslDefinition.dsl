@@ -105,6 +105,11 @@
             <DomainEnumerationMoniker Name="LineEndingStyle" />
           </Type>
         </DomainProperty>
+        <DomainProperty Id="7592474d-6217-455b-a1c7-7aea8e94a8ee" Description="If true, a one-to-one association whose principal end is required (1) generates a required, non-nullable foreign key. With the delete action left at Default, deleting the principal is blocked (NoAction) rather than cascaded. New models turn this on. Models from earlier versions keep their existing mappings until it is turned on, which needs a migration." Name="EnforceRequiredRelationships" DisplayName="Enforce Required Relationships" DefaultValue="false" Category="Code Generation">
+          <Type>
+            <ExternalTypeMoniker Name="/System/Boolean" />
+          </Type>
+        </DomainProperty>
         <DomainProperty Id="b4e314ff-3c4b-4e1e-8309-8d35dacdc19e" Description="Version of Entity Framework for validation and generated code" Name="EntityFrameworkVersion" DisplayName="Entity Framework Version" DefaultValue="EFCore" Category="Code Generation">
           <Type>
             <DomainEnumerationMoniker Name="EFVersion" />
@@ -2419,6 +2424,9 @@
           </XmlPropertyData>
           <XmlPropertyData XmlName="generatedFileLineEndings">
             <DomainPropertyMoniker Name="ModelRoot/GeneratedFileLineEndings" />
+          </XmlPropertyData>
+          <XmlPropertyData XmlName="enforceRequiredRelationships">
+            <DomainPropertyMoniker Name="ModelRoot/EnforceRequiredRelationships" />
           </XmlPropertyData>
           <XmlPropertyData XmlName="entityFrameworkVersion">
             <DomainPropertyMoniker Name="ModelRoot/EntityFrameworkVersion" />

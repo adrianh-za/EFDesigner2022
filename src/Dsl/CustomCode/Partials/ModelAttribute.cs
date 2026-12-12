@@ -2,6 +2,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 using Microsoft.VisualStudio.Modeling;
 using Microsoft.VisualStudio.Modeling.Diagrams;
@@ -159,7 +160,7 @@ namespace Sawczyn.EFDesigner.EFModel
                return DateTimeOffset.TryParse(initialValue, out _);
 
             case "Decimal":
-               return Decimal.TryParse(initialValue, out _);
+               return IsValidDecimalInitialValue(initialValue);
 
             case "Double":
                return Double.TryParse(initialValue, out _);
@@ -214,6 +215,27 @@ namespace Sawczyn.EFDesigner.EFModel
          }
 
          return false;
+      }
+
+      // A C# decimal number: digits with optional separators, an optional fraction and exponent, and an optional m suffix.
+      // The generator adds the suffix to the same numbers when it's missing. Keep the two patterns in step.
+      private static readonly Regex DecimalNumber = new Regex(@"^[+-]?(\d+(_+\d+)*(\.\d+(_+\d+)*)?|\.\d+(_+\d+)*)([eE][+-]?\d+)?[mM]?$", RegexOptions.CultureInvariant);
+
+      private static readonly Regex DecimalConstant = new Regex(@"^(decimal|((global::)?System\.)?Decimal)\.(Zero|One|MinusOne|MinValue|MaxValue)$", RegexOptions.CultureInvariant);
+
+      /// <summary>
+      /// True if the value is one the generator writes into C# as a decimal: a number in C# syntax, whatever the
+      /// current culture's separators, or one of the decimal constants.
+      /// </summary>
+      internal static bool IsValidDecimalInitialValue(string initialValue)
+      {
+         string value = initialValue.Trim();
+         if (DecimalConstant.IsMatch(value))
+            return true;
+
+         // The number must also fit in a decimal, as the compiler requires.
+         return DecimalNumber.IsMatch(value)
+             && decimal.TryParse(value.TrimEnd('m', 'M').Replace("_", string.Empty), NumberStyles.Float, CultureInfo.InvariantCulture, out _);
       }
 
       private void SetBackingFieldNameValue(string value)

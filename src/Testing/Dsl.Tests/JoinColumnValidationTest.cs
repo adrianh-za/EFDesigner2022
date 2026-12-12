@@ -54,6 +54,44 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
       }
 
       [TestMethod]
+      [DataRow(false, "code_ref,TagsId", null, "End 1 (Book) uses the join column name 'TagsId', which is the name generated for the other end.")]
+      [DataRow(false, null, "bookedition", "End 2 (Tag) uses the join column name 'bookedition', which is the name generated for the other end.")]
+      [DataRow(true, "code_ref,tag_id", null, "End 1 (Book) uses the join column name 'tag_id', which is the name generated for the other end.")]
+      [DataRow(true, null, "Book_Code", "End 2 (Tag) uses the join column name 'Book_Code', which is the name generated for the other end.")]
+      public void RejectsAColumnNameGeneratedForTheBlankEnd(bool bidirectional, string sourceColumns, string targetColumns, string expectedError)
+      {
+         using (var store = new Store(typeof(EFModelDomainModel)))
+         {
+            Association association = CreateAssociation(store, sourceColumns, targetColumns, compositeTarget: false, bidirectional: bidirectional);
+
+            StringAssert.Contains(GetJoinColumnErrors(association).Single(), expectedError);
+         }
+      }
+
+      [TestMethod]
+      [DataRow(false, "BookCode,BookEdition", "TagsId")]
+      [DataRow(true, "Book_Code,Book_Edition", "Tag_Id")]
+      public void GeneratesTheNamesOfBlankEnds(bool bidirectional, string sourceColumns, string targetColumns)
+      {
+         using (var store = new Store(typeof(EFModelDomainModel)))
+         {
+            Association association = CreateAssociation(store, null, null, compositeTarget: false, bidirectional: bidirectional);
+
+            Assert.AreEqual(sourceColumns, string.Join(",", association.GetEffectiveJoinColumnNames(sourceEnd: true)));
+            Assert.AreEqual(targetColumns, string.Join(",", association.GetEffectiveJoinColumnNames(sourceEnd: false)));
+
+            using (Transaction transaction = store.TransactionManager.BeginTransaction("Name the source end"))
+            {
+               association.SourceFKColumnName = " code_ref , edition_ref ";
+               transaction.Commit();
+            }
+
+            Assert.AreEqual("code_ref,edition_ref", string.Join(",", association.GetEffectiveJoinColumnNames(sourceEnd: true)));
+            Assert.AreEqual(targetColumns, string.Join(",", association.GetEffectiveJoinColumnNames(sourceEnd: false)));
+         }
+      }
+
+      [TestMethod]
       [DataRow(true)]
       [DataRow(false)]
       public void ReloadsAndCorrectsMismatchedListsOneEndAtATime(bool bidirectional)

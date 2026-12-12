@@ -59,7 +59,7 @@ jobs:
       - name: Publish the EF Core parsers and build the import fixtures
         shell: pwsh
         run: |
-          foreach ($version in 7, 8, 9, 10, 11) {
+          foreach ($version in 6, 7, 8, 9, 10, 11) {
             $parser = "EFCore${version}Parser"
             dotnet publish "src/Utilities/$parser/$parser.csproj" --configuration Release --runtime win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -69,7 +69,9 @@ jobs:
           dotnet build src/Testing/EFCoreImport/EFCoreImport.csproj --configuration Release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet build src/Testing/EFCoreImport.Legacy/EFCoreImport.Legacy.csproj --configuration Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build src/Testing/EFCoreImport.SqlServer/EFCoreImport.SqlServer.csproj --configuration Release
 
-      - name: Verify EF Core 7 to 11 import and the SQLite sample
+      - name: Verify EF Core 6 to 11 import and the SQLite sample
         shell: pwsh
         run: ./.github/scripts/Test-EFCoreImport.ps1

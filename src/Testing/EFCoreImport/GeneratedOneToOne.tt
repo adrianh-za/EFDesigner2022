@@ -15,7 +15,9 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
       LazyLoadingEnabled = false,
       GenerateDbContextFactory = false,
       // Required navigations make the default constructors protected; the checks below create entities directly.
-      EntityDefaultConstructorVisibilityDefault = TypeAccessModifierExt.Public
+      EntityDefaultConstructorVisibilityDefault = TypeAccessModifierExt.Public,
+      // The Legacy variant is a model saved by an earlier version, which keeps its optional foreign keys.
+      EnforceRequiredRelationships = Enforced
    };
 
    // Namespaced entities: HasForeignKey("ShortName", ...) can't find them, so the dependent type must be generic.
@@ -33,13 +35,74 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
       SourceRole = EndpointRole.Principal,
       TargetRole = EndpointRole.Dependent
    };
+   // An explicit delete action is kept whether or not the setting is on.
    new UnidirectionalAssociation(account, settings)
    {
       SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
       TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
       TargetPropertyName = "Settings",
       SourceRole = EndpointRole.Principal,
+      TargetRole = EndpointRole.Dependent,
+      SourceDeleteAction = DeleteAction.Cascade
+   };
+
+   // Optional principals: the dependent can exist alone, so its foreign key stays nullable.
+   var vehicle = AddEntity("Vehicle");
+   var registration = AddEntity("Registration");
+   var device = AddEntity("Device");
+   var deviceConfig = AddEntity("DeviceConfig");
+   new BidirectionalAssociation(vehicle, registration)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      SourcePropertyName = "Vehicle",
+      TargetPropertyName = "Registration",
+      SourceRole = EndpointRole.Principal,
       TargetRole = EndpointRole.Dependent
+   };
+   new UnidirectionalAssociation(device, deviceConfig)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      TargetPropertyName = "Config",
+      SourceRole = EndpointRole.Principal,
+      TargetRole = EndpointRole.Dependent
+   };
+
+   // Configured column names for a composite foreign key, with the dependent at either end of the association.
+   var catalog = AddEntity("Catalog", "Code", "Edition");
+   var cover = AddEntity("CatalogCover");
+   var sleeve = AddEntity("CatalogSleeve");
+   var review = AddEntity("CatalogReview");
+   new BidirectionalAssociation(catalog, cover)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      SourcePropertyName = "Catalog",
+      TargetPropertyName = "Cover",
+      SourceRole = EndpointRole.Principal,
+      TargetRole = EndpointRole.Dependent,
+      TargetFKColumnName = "catalog_ref,edition_ref"
+   };
+   new BidirectionalAssociation(sleeve, catalog)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      SourcePropertyName = "Sleeve",
+      TargetPropertyName = "Catalog",
+      SourceRole = EndpointRole.Dependent,
+      TargetRole = EndpointRole.Principal,
+      TargetFKColumnName = "sleeve_catalog,sleeve_edition"
+   };
+   new BidirectionalAssociation(review, catalog)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      SourcePropertyName = "Reviews",
+      TargetPropertyName = "Catalog",
+      SourceRole = EndpointRole.Dependent,
+      TargetRole = EndpointRole.Principal,
+      TargetFKColumnName = "review_catalog,review_edition"
    };
 
    var manager = new FixtureFileManager(Host, GenerationEnvironment, Host.ResolveParameterValue("", "", "OutputDirectory"));
@@ -54,9 +117,19 @@ using OneToOne.Model;
 
 var options = new DbContextOptionsBuilder<OneToOneContext>().UseSqlite("Data Source=:memory:").Options;
 using var db = new OneToOneContext(options);
+const bool enforced = <#= Enforced ? "true" : "false" #>;
 
-AssertOneToOne(typeof(Owner), nameof(Owner.Profile), typeof(OwnerProfile));
-AssertOneToOne(typeof(Account), nameof(Account.Settings), typeof(AccountSettings));
+// With the setting on, a required principal gives a required foreign key, and a Default delete action blocks the
+// principal's delete instead of cascading. Without it, the mappings stay as earlier versions generated them.
+AssertOneToOne(typeof(Owner), nameof(Owner.Profile), typeof(OwnerProfile), required: enforced,
+               enforced ? DeleteBehavior.NoAction : DeleteBehavior.ClientSetNull);
+AssertOneToOne(typeof(Account), nameof(Account.Settings), typeof(AccountSettings), required: enforced, DeleteBehavior.Cascade);
+AssertOneToOne(typeof(Vehicle), nameof(Vehicle.Registration), typeof(Registration), required: false, DeleteBehavior.ClientSetNull);
+AssertOneToOne(typeof(Device), nameof(Device.Config), typeof(DeviceConfig), required: false, DeleteBehavior.ClientSetNull);
+
+AssertForeignKeyColumns(typeof(CatalogCover), "catalog_ref", "edition_ref");
+AssertForeignKeyColumns(typeof(CatalogSleeve), "sleeve_catalog", "sleeve_edition");
+AssertForeignKeyColumns(typeof(CatalogReview), "review_catalog", "review_edition");
 
 db.Database.OpenConnection();
 db.Database.EnsureCreated();
@@ -67,19 +140,80 @@ db.SaveChanges();
 if (db.Set<OwnerProfile>().Single().Owner != owner)
    throw new InvalidOperationException("The one-to-one Owner/Profile pair did not round-trip through SQLite.");
 
-Console.WriteLine("Generated EF Core one-to-one mappings put the foreign key on the dependent type.");
+if (enforced)
+{
+   // A dependent whose principal is required can't be saved alone, and its principal can't be deleted under it.
+   AssertRejected(() => db.Add(new OwnerProfile()), "An OwnerProfile without its required Owner was saved.");
+   AssertRejected(() => db.Remove(owner), "Deleting an Owner deleted or orphaned its required OwnerProfile.");
+}
+else
+{
+   db.Add(new OwnerProfile());
+   db.SaveChanges();
+}
 
-void AssertOneToOne(Type principal, string navigationName, Type dependent)
+db.Add(new Registration());
+db.Add(new DeviceConfig());
+db.SaveChanges();
+
+// The explicit Cascade still removes the dependent.
+db.Remove(db.Set<Account>().Single());
+db.SaveChanges();
+if (db.Set<AccountSettings>().Any())
+   throw new InvalidOperationException("Deleting an Account did not cascade to its AccountSettings.");
+
+Console.WriteLine($"Generated EF Core one-to-one mappings ({(enforced ? "required relationships enforced" : "legacy")}) put the foreign key on the dependent type, with the expected requiredness, delete behavior and column names.");
+
+void AssertOneToOne(Type principal, string navigationName, Type dependent, bool required, DeleteBehavior deleteBehavior)
 {
    var navigation = db.Model.FindEntityType(principal)!.FindNavigation(navigationName)
                     ?? throw new InvalidOperationException($"{principal.Name}.{navigationName} is not mapped.");
    var foreignKey = navigation.ForeignKey;
    if (!foreignKey.IsUnique || foreignKey.DeclaringEntityType.ClrType != dependent || foreignKey.PrincipalEntityType.ClrType != principal)
       throw new InvalidOperationException($"{principal.Name}.{navigationName} should be a one-to-one with its foreign key on {dependent.Name}.");
+   if (foreignKey.IsRequired != required || foreignKey.Properties.Any(p => p.IsNullable) == required)
+      throw new InvalidOperationException($"{principal.Name}.{navigationName}: the foreign key on {dependent.Name} should be {(required ? "required and not nullable" : "optional and nullable")}.");
+   if (foreignKey.DeleteBehavior != deleteBehavior)
+      throw new InvalidOperationException($"{principal.Name}.{navigationName}: the delete behavior is {foreignKey.DeleteBehavior}, not {deleteBehavior}.");
+}
+
+void AssertForeignKeyColumns(Type dependent, params string[] columns)
+{
+   var entityType = db.Model.FindEntityType(dependent)!;
+   var foreignKey = entityType.GetForeignKeys().Single(fk => fk.PrincipalEntityType.ClrType == typeof(Catalog));
+   string actual = string.Join(",", foreignKey.Properties.Select(p => p.GetColumnName()));
+   if (actual != string.Join(",", columns))
+      throw new InvalidOperationException($"{dependent.Name}'s foreign key to Catalog maps to columns {actual}, not {string.Join(",", columns)}.");
+
+   // A column list must not turn into a single extra column named after the whole list.
+   string[] stray = entityType.GetProperties().Select(p => p.GetColumnName()).Where(c => c.Contains(',')).ToArray();
+   if (stray.Length > 0)
+      throw new InvalidOperationException($"{dependent.Name} has an unrelated column {stray[0]}.");
+}
+
+// EF Core can refuse the change itself, such as removing a principal whose loaded dependent would be orphaned,
+// or the database can refuse it when it is saved.
+void AssertRejected(Action change, string failure)
+{
+   try
+   {
+      change();
+      db.SaveChanges();
+   }
+   catch (Exception ex) when (ex is DbUpdateException || ex is InvalidOperationException)
+   {
+      db.ChangeTracker.Clear();
+      return;
+   }
+
+   throw new InvalidOperationException(failure);
 }
 <#@ include file="EFDesigner.ttinclude" once="true" #>
 <#+
 public ModelRoot ModelRoot { get; private set; }
+
+// The Legacy variant stands for a model saved by an earlier version, without EnforceRequiredRelationships.
+private bool Enforced => Host.ResolveParameterValue("", "", "Variant") != "Legacy";
 
 // The CI matrix passes the EF Core version the generated code is compiled against.
 private string PackageVersion()
@@ -88,11 +222,16 @@ private string PackageVersion()
    return string.IsNullOrEmpty(version) ? "11.0.1" : version;
 }
 
-private ModelClass AddEntity(string name)
+private ModelClass AddEntity(string name, params string[] compositeKey)
 {
    var entity = new ModelClass(ModelRoot.Store) { Name = name };
    ModelRoot.Classes.Add(entity);
-   entity.Attributes.Add(new ModelAttribute(ModelRoot.Store) { Name = "Id", Type = "Int32", IsIdentity = true, IdentityType = IdentityType.AutoGenerated });
+   if (compositeKey.Length == 0)
+      entity.Attributes.Add(new ModelAttribute(ModelRoot.Store) { Name = "Id", Type = "Int32", IsIdentity = true, IdentityType = IdentityType.AutoGenerated });
+
+   foreach (string key in compositeKey)
+      entity.Attributes.Add(new ModelAttribute(ModelRoot.Store) { Name = key, Type = "Int32", IsIdentity = true, IdentityType = IdentityType.Manual });
+
    return entity;
 }
 
