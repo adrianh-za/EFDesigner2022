@@ -40,6 +40,8 @@ using (store.TransactionManager.BeginTransaction("Create default-value fixture")
    AddAttribute(row, "Apostrophe", "Char", "'");
    AddAttribute(row, "Ratio", "Decimal", "decimal.One");
    AddAttribute(row, "LocalCreatedAt", "DateTime", "DateTime.Now");
+   AddAttribute(row, "PaddedText", "String", " padded ");
+   AddAttribute(row, "Space", "Char", " ");
 
    var manager = new FixtureFileManager(Host, GenerationEnvironment, Host.ResolveParameterValue("", "", "OutputDirectory"));
    GenerateEFCore(manager, ModelRoot);
@@ -72,6 +74,8 @@ AssertLiteral(nameof(DefaultRow.EnumLikeText), "Status.Active");
 AssertLiteral(nameof(DefaultRow.Apostrophe), '\'');
 AssertLiteral(nameof(DefaultRow.Ratio), 1m);
 AssertSql(nameof(DefaultRow.LocalCreatedAt), "(datetime('now', 'localtime'))");
+AssertLiteral(nameof(DefaultRow.PaddedText), " padded ");
+AssertLiteral(nameof(DefaultRow.Space), ' ');
 
 db.Database.OpenConnection();
 db.Database.EnsureCreated();

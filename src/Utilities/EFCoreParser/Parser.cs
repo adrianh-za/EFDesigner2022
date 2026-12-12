@@ -55,8 +55,18 @@ namespace EFCoreParser
       private DbContext CreateFromDesignTimeFactory(Type contextType)
       {
          Type factoryInterface = typeof(IDesignTimeDbContextFactory<>).MakeGenericType(contextType);
-         Type factoryType = contextType.Assembly.GetExportedTypes()
-                                       .FirstOrDefault(t => !t.IsAbstract && factoryInterface.IsAssignableFrom(t) && t.GetConstructor(Type.EmptyTypes) != null);
+         // EF's design-time tools also find internal factories, so search every loadable type.
+         Type[] types;
+         try
+         {
+            types = contextType.Assembly.GetTypes();
+         }
+         catch (ReflectionTypeLoadException ex)
+         {
+            types = ex.Types.Where(t => t != null).ToArray();
+         }
+
+         Type factoryType = types.FirstOrDefault(t => !t.IsAbstract && factoryInterface.IsAssignableFrom(t) && t.GetConstructor(Type.EmptyTypes) != null);
          if (factoryType == null)
             return null;
 

@@ -13,7 +13,9 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
       EntityContainerName = "OneToOneContext",
       Namespace = "OneToOne.Model",
       LazyLoadingEnabled = false,
-      GenerateDbContextFactory = false
+      GenerateDbContextFactory = false,
+      // Required navigations make the default constructors protected; the checks below create entities directly.
+      EntityDefaultConstructorVisibilityDefault = TypeAccessModifierExt.Public
    };
 
    // Namespaced entities: HasForeignKey("ShortName", ...) can't find them, so the dependent type must be generic.

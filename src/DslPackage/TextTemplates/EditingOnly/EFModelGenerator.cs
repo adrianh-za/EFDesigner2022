@@ -397,7 +397,8 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                return trimmed;
 
             System.Text.StringBuilder literal = new System.Text.StringBuilder().Append(quote);
-            foreach (char c in trimmed)
+            // Trim only to recognise a quoted literal: spaces in plain text are part of the value.
+            foreach (char c in value)
             {
                switch (c)
                {
