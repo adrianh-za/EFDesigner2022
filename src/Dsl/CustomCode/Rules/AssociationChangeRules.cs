@@ -153,6 +153,10 @@ namespace Sawczyn.EFDesigner.EFModel
                      break;
                   }
 
+               case "SourceFKColumnName":
+                  errorMessages.Add(element.GetJoinColumnNameError(sourceEnd: true));
+                  break;
+
                case "SourceMultiplicity":
                   {
                      if (element.AllCardinalitiesAreValid(out string errorMessage, ref doForeignKeyFixup))
@@ -232,6 +236,10 @@ namespace Sawczyn.EFDesigner.EFModel
 
                      break;
                   }
+
+               case "TargetFKColumnName":
+                  errorMessages.Add(element.GetJoinColumnNameError(sourceEnd: false));
+                  break;
 
                case "TargetMultiplicity":
                   {

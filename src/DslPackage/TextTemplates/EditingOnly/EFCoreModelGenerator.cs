@@ -1155,7 +1155,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                                              ? $"{association.Target.Name}_x_{association.Source.Name}_{association.TargetPropertyName}"
                                              : association.JoinTableName;
 
-                        segments.Add(string.IsNullOrEmpty(association.SourceFKColumnName) && string.IsNullOrEmpty(association.TargetFKColumnName)
+                        segments.Add(string.IsNullOrWhiteSpace(association.SourceFKColumnName) && string.IsNullOrWhiteSpace(association.TargetFKColumnName)
                                         ? $"UsingEntity(x => x.ToTable(\"{tableMap}\"))"
                                         : BuildManyToManyJoin(association, tableMap));
                      }
@@ -1240,7 +1240,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
 
          private static string JoinForeignKeyColumns(ModelClass principal, string columns)
          {
-            return string.IsNullOrEmpty(columns)
+            return string.IsNullOrWhiteSpace(columns)
                       ? string.Join(", ", principal.AllIdentityAttributes.Select(a => $"\"{principal.Name}_{a.Name}\""))
                       : string.Join(", ", columns.Split(',').Select(QuoteColumnName));
          }
