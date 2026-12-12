@@ -1,3 +1,15 @@
+Unreleased (rename to the new version when it is bumped)
+   - The EF Core 5, 6, 7 and 8 importers now share the EF Core 9-11 parser, so they get its relationship, nullable enum and context selection fixes. The importer tries the parser that matches the EF assembly next to the input first.
+   - The importer uses the application's IDesignTimeDbContextFactory when it has one, and warns when it falls back to the InMemory provider, which can't supply table and column names.
+   - Fixed: naming only one end of a unidirectional many-to-many join no longer renames the other end to {Class}_{Key}. The blank end keeps EF Core's convention name ({navigation or class}{key}). Upgrade note: a model that relied on the old name will see a migration that renames that column; set the column name explicitly to keep it.
+   - Fixed EF Core one-to-one mappings for namespaced entities in unidirectional and EF Core 2/3 bidirectional associations.
+   - String and char initial values: quoted values are used as written, unquoted values are escaped. Strings that look like enum values are no longer rewritten. Upgrade note: an unquoted value that relied on C# escape sequences, such as a\tb, now produces the backslash itself; wrap it in quotes to keep the escape.
+   - Decimal initial values only get the m suffix when they are plain numbers.
+   - DateTime.UtcNow defaults use the provider's UTC function (SYSUTCDATETIME() on SQL Server, UTC_TIMESTAMP() on MySQL). DateTime.Now uses local time on SQLite. DateTimeOffset defaults use SYSDATETIMEOFFSET() on SQL Server.
+   - Validation rejects a many-to-many join column name used twice on one end or on both ends.
+   - The generator warns when a foreign key column list doesn't match the foreign key properties instead of ignoring it, and no longer emits join delete actions where they aren't supported.
+   - Documented how Git's text=auto and core.autocrlf interact with the generated file line endings setting.
+
 4.2.9.1
    - Added per-end Cascade and NoAction delete behavior for implicit EF Core many-to-many joins. Existing models with the default settings keep their existing mappings.
    - Added a per-model setting for CRLF or LF line endings in generated C# files, defaulting to CRLF.

@@ -88,5 +88,20 @@ so that you can modify not just the output generating via the T4 templates, but 
 Microsoft has a nice writeup on how to [write MEF extensions](https://docs.microsoft.com/en-us/visualstudio/modeling/extend-your-dsl-by-using-mef) 
 for domain-specific languages that applies not only to the designer but any Visual Studio DSL ... please see that documentation for details.
 
+### Line Endings in Generated Files
+
+The model's **Generated File Line Endings** property (CRLF by default) sets the line endings the templates
+write. Git can still change them: with `* text=auto` in `.gitattributes`, or `core.autocrlf` set, Git stores
+text files with LF and checks them out with the platform's line endings, so the bytes in your working tree
+may differ from what the designer wrote. If you need exact line endings in the working tree, add a rule for
+the generated files, for example `*.generated.cs text eol=lf`, to match the model setting.
+
+### Default Values
+
+For string and char properties, an **Initial Value** wrapped in quotes is used as the C# literal you typed,
+escapes included (`"tab\there"` is a tab). An unquoted value is plain text and is escaped for you, so
+`C:\temp` stays a backslash. `DateTime.UtcNow` and `DateTime.Now` also become a database default that matches
+the provider at run time (for example `SYSUTCDATETIME()` on SQL Server and `CURRENT_TIMESTAMP` on SQLite).
+
 ### Next Step 
 [Contributing](Development)
