@@ -289,6 +289,18 @@
     <value>Code Generation</value>
     <comment>Category for DomainProperty &apos;FileNameMarker&apos; on DomainClass &apos;ModelRoot&apos;</comment>
   </data>
+  <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/GeneratedFileLineEndings.Description" xml:space="preserve">
+    <value>Line endings to use in generated C# files</value>
+    <comment>Description for DomainProperty &apos;GeneratedFileLineEndings&apos; on DomainClass &apos;ModelRoot&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/GeneratedFileLineEndings.DisplayName" xml:space="preserve">
+    <value>Generated File Line Endings</value>
+    <comment>DisplayName for DomainProperty &apos;GeneratedFileLineEndings&apos; on DomainClass &apos;ModelRoot&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/GeneratedFileLineEndings.Category" xml:space="preserve">
+    <value>Code Generation</value>
+    <comment>Category for DomainProperty &apos;GeneratedFileLineEndings&apos; on DomainClass &apos;ModelRoot&apos;</comment>
+  </data>
   <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EntityFrameworkVersion.Description" xml:space="preserve">
     <value>Version of Entity Framework for validation and generated code</value>
     <comment>Description for DomainProperty &apos;EntityFrameworkVersion&apos; on DomainClass &apos;ModelRoot&apos;</comment>
@@ -3844,6 +3856,22 @@
   <data name="Sawczyn.EFDesigner.EFModel.TypeAccessModifierExt1/Default.Description" xml:space="preserve">
     <value>Description for Sawczyn.EFDesigner.EFModel.TypeAccessModifierExt1.Default</value>
     <comment>Description for EnumerationLiteral &apos;Default&apos; on DomainEnumeration &apos;TypeAccessModifierExt1&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.LineEndingStyle/CRLF.DisplayName" xml:space="preserve">
+    <value>CRLF</value>
+    <comment>Display name for EnumerationLiteral &apos;CRLF&apos; on DomainEnumeration &apos;LineEndingStyle&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.LineEndingStyle/CRLF.Description" xml:space="preserve">
+    <value>Carriage return followed by line feed</value>
+    <comment>Description for EnumerationLiteral &apos;CRLF&apos; on DomainEnumeration &apos;LineEndingStyle&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.LineEndingStyle/LF.DisplayName" xml:space="preserve">
+    <value>LF</value>
+    <comment>Display name for EnumerationLiteral &apos;LF&apos; on DomainEnumeration &apos;LineEndingStyle&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.LineEndingStyle/LF.Description" xml:space="preserve">
+    <value>Line feed</value>
+    <comment>Description for EnumerationLiteral &apos;LF&apos; on DomainEnumeration &apos;LineEndingStyle&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.ClassShape.Description" xml:space="preserve">
     <value></value>

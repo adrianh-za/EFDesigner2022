@@ -14,9 +14,8 @@ Design Entity Framework models visually in Visual Studio. EFDesigner saves diagr
 
 ## Install from this fork
 
-1. Sign in to GitHub and open the latest successful [Windows Build for `master`](https://github.com/adrianh-za/EFDesigner2022/actions/workflows/windows-build.yml?query=branch%3Amaster+event%3Apush).
-2. Download and extract the `efdesigner-windows-x64-vsix` artifact.
-3. Close Visual Studio and run `Sawczyn.EFDesigner.EFModel.DslPackage.vsix`.
+1. Open the [latest GitHub release](https://github.com/adrianh-za/EFDesigner2022/releases/latest) and download the `.vsix` file under **Assets**.
+2. Close Visual Studio and run the downloaded VSIX.
 
 ## Documentation
 
@@ -27,7 +26,7 @@ Design Entity Framework models visually in Visual Studio. EFDesigner saves diagr
 
 ## Release highlights
 
-**4.2.9.1** adds per-end delete actions for implicit EF Core many-to-many joins. The 4.2.9 series adds EF Core 9, 10 and 11 assembly importers and improves relationship metadata import. See [the changelog](changelog.txt) for detailed release history.
+**4.2.9.1** adds per-end delete actions for implicit EF Core many-to-many joins and a per-model choice of CRLF or LF for generated C# files. The 4.2.9 series adds EF Core 9, 10 and 11 assembly importers and improves relationship metadata import. See [the changelog](changelog.txt) for detailed release history.
 
 ## Acknowledgements
 

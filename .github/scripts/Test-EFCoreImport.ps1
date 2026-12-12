@@ -23,7 +23,7 @@ function Read-ImportedModel([string]$parser, [string]$inputAssembly, [string]$co
     Get-Content -LiteralPath $json -Raw | ConvertFrom-Json
 }
 
-function Test-GeneratedModel([string]$fixtureName, [string]$json) {
+function Test-GeneratedModel([string]$fixtureName, [string]$json, [switch]$TransformOnly) {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
     $installation = & $vswhere -latest -version '[18.12,19.0)' -property installationPath
     $transform = Join-Path $installation 'Common7/IDE/TextTransform.exe'
@@ -50,6 +50,7 @@ function Test-GeneratedModel([string]$fixtureName, [string]$json) {
     if ($json) { $parameters += @('-a', "!!ModelJson!$json") }
     & $transform -I $templates -P $dsl -r $design @references @parameters -out (Join-Path $testDirectory 'Program.cs') $template
     if ($LASTEXITCODE -ne 0) { throw "Could not generate the $fixtureName fixture." }
+    if ($TransformOnly) { return }
 
     $fixtureProject = [Security.SecurityElement]::Escape((Join-Path $root 'src/Testing/EFCoreImport/EFCoreImport.csproj'))
     $testProject = Join-Path $testDirectory "$fixtureName.csproj"
@@ -112,6 +113,7 @@ try {
     Assert-ImportFixture $parser11 'net11.0'
     Test-GeneratedModel 'RegeneratedRelationships' (Join-Path $scratch 'EFCoreImport.ImportContext.json')
     Test-GeneratedModel 'GeneratedDefaultValues'
+    Test-GeneratedModel 'GeneratedLineEndings' -TransformOnly
 
     $wrongVersion = Join-Path $root 'src/Testing/EFCoreImport/bin/Release/net10.0/EFCoreImport.dll'
     $diagnostic = & $parser9 $wrongVersion (Join-Path $scratch 'wrong-version.json') 2>&1 | Out-String

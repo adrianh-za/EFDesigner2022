@@ -286,6 +286,8 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
          /// <param name="manager">The EF model file manager to use.</param>
          public override void Generate(Manager manager)
          {
+            manager.GeneratedFileLineEndings = modelRoot.GeneratedFileLineEndings;
+
             // Entities
             string fileNameMarker = string.IsNullOrEmpty(modelRoot.FileNameMarker)
                                        ? string.Empty

@@ -1,5 +1,6 @@
 4.2.9.1
    - Added per-end Cascade and NoAction delete behavior for implicit EF Core many-to-many joins. Existing models with the default settings keep their existing mappings.
+   - Added a per-model setting for CRLF or LF line endings in generated C# files, defaulting to CRLF.
 
 4.2.9
    - Added support for reverse engineering EF Core 11 assemblies.

@@ -131,6 +131,7 @@ namespace Sawczyn.EFDesigner.EFModel
 	         new DomainMemberInfo(typeof(ModelRoot), "DatabaseSchema", ModelRoot.DatabaseSchemaDomainPropertyId, typeof(ModelRoot.DatabaseSchemaPropertyHandler)),
 	         new DomainMemberInfo(typeof(ModelRoot), "ConcurrencyDefault", ModelRoot.ConcurrencyDefaultDomainPropertyId, typeof(ModelRoot.ConcurrencyDefaultPropertyHandler)),
 	         new DomainMemberInfo(typeof(ModelRoot), "FileNameMarker", ModelRoot.FileNameMarkerDomainPropertyId, typeof(ModelRoot.FileNameMarkerPropertyHandler)),
+	         new DomainMemberInfo(typeof(ModelRoot), "GeneratedFileLineEndings", ModelRoot.GeneratedFileLineEndingsDomainPropertyId, typeof(ModelRoot.GeneratedFileLineEndingsPropertyHandler)),
 	         new DomainMemberInfo(typeof(ModelRoot), "EntityFrameworkVersion", ModelRoot.EntityFrameworkVersionDomainPropertyId, typeof(ModelRoot.EntityFrameworkVersionPropertyHandler)),
 	         new DomainMemberInfo(typeof(ModelRoot), "ConnectionStringName", ModelRoot.ConnectionStringNameDomainPropertyId, typeof(ModelRoot.ConnectionStringNamePropertyHandler)),
 	         new DomainMemberInfo(typeof(ModelRoot), "ChopMethodChains", ModelRoot.ChopMethodChainsDomainPropertyId, typeof(ModelRoot.ChopMethodChainsPropertyHandler)),
@@ -1743,5 +1744,28 @@ namespace Sawczyn.EFDesigner.EFModel
 		/// </summary>
 		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.TypeAccessModifierExt1/Default.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
 		Default = 4,
+	}
+}
+namespace Sawczyn.EFDesigner.EFModel
+{
+	/// <summary>
+	/// DomainEnumeration: LineEndingStyle
+	/// Line endings for generated C# files
+	/// </summary>
+	[global::System.CLSCompliant(true)]
+	public enum LineEndingStyle
+	{
+		/// <summary>
+		/// CRLF
+		/// Carriage return followed by line feed
+		/// </summary>
+		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.LineEndingStyle/CRLF.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		CRLF = 0,
+		/// <summary>
+		/// LF
+		/// Line feed
+		/// </summary>
+		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.LineEndingStyle/LF.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		LF = 1,
 	}
 }

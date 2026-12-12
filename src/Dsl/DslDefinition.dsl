@@ -100,6 +100,11 @@
             <ExternalTypeMoniker Name="/System/String" />
           </Type>
         </DomainProperty>
+        <DomainProperty Id="931c3c16-8dac-4d69-b96b-02363e46d7b7" Description="Line endings to use in generated C# files" Name="GeneratedFileLineEndings" DisplayName="Generated File Line Endings" DefaultValue="CRLF" Category="Code Generation">
+          <Type>
+            <DomainEnumerationMoniker Name="LineEndingStyle" />
+          </Type>
+        </DomainProperty>
         <DomainProperty Id="b4e314ff-3c4b-4e1e-8309-8d35dacdc19e" Description="Version of Entity Framework for validation and generated code" Name="EntityFrameworkVersion" DisplayName="Entity Framework Version" DefaultValue="EFCore" Category="Code Generation">
           <Type>
             <DomainEnumerationMoniker Name="EFVersion" />
@@ -2006,6 +2011,12 @@
         <EnumerationLiteral Description="Description for Sawczyn.EFDesigner.EFModel.TypeAccessModifierExt1.Default" Name="Default" Value="4" />
       </Literals>
     </DomainEnumeration>
+    <DomainEnumeration Name="LineEndingStyle" Namespace="Sawczyn.EFDesigner.EFModel" Description="Line endings for generated C# files">
+      <Literals>
+        <EnumerationLiteral Description="Carriage return followed by line feed" Name="CRLF" Value="0" />
+        <EnumerationLiteral Description="Line feed" Name="LF" Value="1" />
+      </Literals>
+    </DomainEnumeration>
     <ExternalType Name="TemporalTableProperties" Namespace="Sawczyn.EFDesigner.EFModel" />
   </Types>
   <Shapes>
@@ -2405,6 +2416,9 @@
           </XmlPropertyData>
           <XmlPropertyData XmlName="fileNameMarker">
             <DomainPropertyMoniker Name="ModelRoot/FileNameMarker" />
+          </XmlPropertyData>
+          <XmlPropertyData XmlName="generatedFileLineEndings">
+            <DomainPropertyMoniker Name="ModelRoot/GeneratedFileLineEndings" />
           </XmlPropertyData>
           <XmlPropertyData XmlName="entityFrameworkVersion">
             <DomainPropertyMoniker Name="ModelRoot/EntityFrameworkVersion" />
