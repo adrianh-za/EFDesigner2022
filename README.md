@@ -27,7 +27,7 @@ Design Entity Framework models visually in Visual Studio. EFDesigner saves diagr
 
 ## Release highlights
 
-**4.2.9.0** adds EF Core 9, 10 and 11 assembly importers and improves relationship metadata import. See [the changelog](changelog.txt) for detailed release history.
+**4.2.9.1** adds per-end delete actions for implicit EF Core many-to-many joins. The 4.2.9 series adds EF Core 9, 10 and 11 assembly importers and improves relationship metadata import. See [the changelog](changelog.txt) for detailed release history.
 
 ## Acknowledgements
 

@@ -71,15 +71,17 @@ namespace Sawczyn.EFDesigner.EFModel
                propertyDescriptors.Remove("TargetRole");
             }
 
-            // only display delete behavior on the principal end
-            // except that owned types don't have deletion behavior choices
-            if (association.SourceRole != EndpointRole.Principal || association.Source.IsDependentType || association.Target.IsDependentType)
+            bool isOwnedAssociation = association.Source.IsDependentType || association.Target.IsDependentType;
+            bool supportsJoinDeleteActions = association.SupportsJoinDeleteActions();
+
+            // Both ends of an implicit join are principals of their own foreign keys.
+            if (isOwnedAssociation || !(isManyToMany ? supportsJoinDeleteActions : association.SourceRole == EndpointRole.Principal))
                propertyDescriptors.Remove("SourceDeleteAction");
 
-            if (association.TargetRole != EndpointRole.Principal || association.Source.IsDependentType || association.Target.IsDependentType)
+            if (isOwnedAssociation || !(isManyToMany ? supportsJoinDeleteActions : association.TargetRole == EndpointRole.Principal))
                propertyDescriptors.Remove("TargetDeleteAction");
 
-            if (association.Source.IsDependentType || association.Target.IsDependentType)
+            if (isOwnedAssociation)
             {
                propertyDescriptors.Remove("SourceFKColumnName");
                propertyDescriptors.Remove("TargetFKColumnName");

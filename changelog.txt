@@ -1,3 +1,6 @@
+4.2.9.1
+   - Added per-end Cascade and NoAction delete behavior for implicit EF Core many-to-many joins. Existing models with the default settings keep their existing mappings.
+
 4.2.9
    - Added support for reverse engineering EF Core 11 assemblies.
    - Added an EF Core 11 Web API sample with SQLite persistence and a composite many-to-many join.
