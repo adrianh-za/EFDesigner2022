@@ -14,8 +14,16 @@ Design Entity Framework models visually in Visual Studio. EFDesigner saves diagr
 
 ## Install from this fork
 
-1. Open the [latest GitHub release](https://github.com/adrianh-za/EFDesigner2022/releases/latest) and download the `.vsix` file under **Assets**.
+1. Open the [latest release](https://github.com/adrianh-za/EFDesigner2022/releases/latest) and download `EFDesigner-<version>.vsix` under **Assets**. Each release also has a `.sha256` checksum file.
 2. Close Visual Studio and run the downloaded VSIX.
+
+This fork installs as a separate extension from Michael Sawczyn's original. If the original, or a fork build from before 4.2.9.1, is installed, uninstall it first under **Extensions > Manage Extensions**, because both register the same `.efmodel` designer.
+
+Earlier versions and their notes are on the [releases page](https://github.com/adrianh-za/EFDesigner2022/releases). To try changes merged since the last release, download the `efdesigner-windows-x64-vsix` artifact from the latest successful [Windows Build on `master`](https://github.com/adrianh-za/EFDesigner2022/actions/workflows/windows-build.yml?query=branch%3Amaster+event%3Apush) (requires a GitHub sign-in).
+
+## Releases
+
+Releases follow the VSIX version. When `master` carries a version that has no `v<version>` tag yet, the [Release workflow](.github/workflows/release.yml) builds the VSIX, runs the Windows tests, and publishes a GitHub release with the VSIX, its checksum, and that version's [changelog](changelog.txt) entry. To publish a new release, bump the version in every place it is stamped ([PR #9](https://github.com/adrianh-za/EFDesigner2022/pull/9) shows the full set), add the changelog entry, and merge to `master`. The workflow stops if the VSIX manifest, `DslDefinition.dsl` and the two designer assembly versions disagree. Changes merged without a version bump ship in the next release.
 
 ## Documentation
 
