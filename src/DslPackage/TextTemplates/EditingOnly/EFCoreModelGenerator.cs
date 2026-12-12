@@ -576,7 +576,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
 
                      foreignKeys = GetForeignKeys(association, foreignKeyColumns).Select(x => x.Trim('"')).Select(x => $"\"{x}\"").ToArray();
                      if (foreignKeys.Length > 0)
-                        segments.Add($"HasForeignKey({string.Join(", ", foreignKeys)})");
+                        segments.Add(BidirectionalForeignKey(association, foreignKeys));
 
                      required = modelClass == association.Principal;
 
@@ -587,7 +587,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
 
                      foreignKeys = GetForeignKeys(association, foreignKeyColumns).Select(x => x.Trim('"')).Select(x => $"\"{x}\"").ToArray();
                      if (foreignKeys.Length > 0)
-                        segments.Add($"HasForeignKey({string.Join(", ", foreignKeys)})");
+                        segments.Add(BidirectionalForeignKey(association, foreignKeys));
 
                      break;
                }
@@ -1177,7 +1177,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                      if (foreignKeys.Length > 0)
                      {
                         if (association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.One || association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne)
-                           segments.Add($"HasForeignKey(\"{association.Dependent.Name}\", {string.Join(", ", foreignKeys)})");
+                           segments.Add($"HasForeignKey<{association.Dependent.FullName}>({string.Join(", ", foreignKeys)})");
                         else
                            segments.Add($"HasForeignKey({string.Join(", ", foreignKeys)})");
                      }
@@ -1227,6 +1227,16 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                         Output($"modelBuilder.Entity<{association.Dependent.FullName}>().Property({foreignKeys[i]}).HasColumnName({QuoteColumnName(columns[i])});");
                }
             }
+         }
+
+         /// <summary>
+         /// Reference-to-reference mappings must name the dependent entity type in HasForeignKey.
+         /// </summary>
+         private static string BidirectionalForeignKey(Association association, string[] foreignKeys)
+         {
+            return association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany
+                      ? $"HasForeignKey({string.Join(", ", foreignKeys)})"
+                      : $"HasForeignKey<{association.Dependent.FullName}>({string.Join(", ", foreignKeys)})";
          }
 
          protected static string BuildManyToManyJoin(Association association, string tableName)

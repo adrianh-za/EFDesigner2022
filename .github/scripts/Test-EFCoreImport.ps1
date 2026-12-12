@@ -115,6 +115,7 @@ try {
     Assert-ImportFixture $parser11 'net11.0'
     Test-GeneratedModel 'RegeneratedRelationships' (Join-Path $scratch 'EFCoreImport.ImportContext.json')
     Test-GeneratedModel 'GeneratedDefaultValues'
+    Test-GeneratedModel 'GeneratedOneToOne'
     Test-GeneratedModel 'GeneratedLineEndings' -TransformOnly
 
     $wrongVersion = Join-Path $root 'src/Testing/EFCoreImport/bin/Release/net10.0/EFCoreImport.dll'
