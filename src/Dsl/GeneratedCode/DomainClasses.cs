@@ -1212,6 +1212,95 @@ namespace Sawczyn.EFDesigner.EFModel
 		}
 		
 		#endregion
+		#region GeneratedFileLineEndings domain property code
+
+		/// <summary>
+		/// GeneratedFileLineEndings domain property Id.
+		/// </summary>
+		public static readonly global::System.Guid GeneratedFileLineEndingsDomainPropertyId = new global::System.Guid(0x931c3c16, 0x8dac, 0x4d69, 0xb9, 0x6b, 0x02, 0x36, 0x3e, 0x46, 0xd7, 0xb7);
+
+		/// <summary>
+		/// Storage for GeneratedFileLineEndings
+		/// </summary>
+		private LineEndingStyle generatedFileLineEndingsPropertyStorage = LineEndingStyle.CRLF;
+
+		/// <summary>
+		/// Gets or sets the value of GeneratedFileLineEndings domain property.
+		/// Line endings to use in generated C# files
+		/// </summary>
+		[DslDesign::DisplayNameResource("Sawczyn.EFDesigner.EFModel.ModelRoot/GeneratedFileLineEndings.DisplayName", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[DslDesign::CategoryResource("Sawczyn.EFDesigner.EFModel.ModelRoot/GeneratedFileLineEndings.Category", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.ModelRoot/GeneratedFileLineEndings.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[global::System.ComponentModel.DefaultValue(LineEndingStyle.CRLF)]
+		[DslModeling::DomainObjectId("931c3c16-8dac-4d69-b96b-02363e46d7b7")]
+		public LineEndingStyle GeneratedFileLineEndings
+		{
+			[global::System.Diagnostics.DebuggerStepThrough]
+			get
+			{
+				return generatedFileLineEndingsPropertyStorage;
+			}
+			[global::System.Diagnostics.DebuggerStepThrough]
+			set
+			{
+				GeneratedFileLineEndingsPropertyHandler.Instance.SetValue(this, value);
+			}
+		}
+		/// <summary>
+		/// Value handler for the ModelRoot.GeneratedFileLineEndings domain property.
+		/// </summary>
+		internal sealed partial class GeneratedFileLineEndingsPropertyHandler : DslModeling::DomainPropertyValueHandler<ModelRoot, LineEndingStyle>
+		{
+			private GeneratedFileLineEndingsPropertyHandler() { }
+
+			/// <summary>
+			/// Gets the singleton instance of the ModelRoot.GeneratedFileLineEndings domain property value handler.
+			/// </summary>
+			public static readonly GeneratedFileLineEndingsPropertyHandler Instance = new GeneratedFileLineEndingsPropertyHandler();
+
+			/// <summary>
+			/// Gets the Id of the ModelRoot.GeneratedFileLineEndings domain property.
+			/// </summary>
+			public sealed override global::System.Guid DomainPropertyId
+			{
+				[global::System.Diagnostics.DebuggerStepThrough]
+				get
+				{
+					return GeneratedFileLineEndingsDomainPropertyId;
+				}
+			}
+
+			/// <summary>
+			/// Gets a strongly-typed value of the property on specified element.
+			/// </summary>
+			/// <param name="element">Element which owns the property.</param>
+			/// <returns>Property value.</returns>
+			public override sealed LineEndingStyle GetValue(ModelRoot element)
+			{
+				if (element == null) throw new global::System.ArgumentNullException("element");
+				return element.generatedFileLineEndingsPropertyStorage;
+			}
+
+			/// <summary>
+			/// Sets property value on an element.
+			/// </summary>
+			/// <param name="element">Element which owns the property.</param>
+			/// <param name="newValue">New property value.</param>
+			public override sealed void SetValue(ModelRoot element, LineEndingStyle newValue)
+			{
+				if (element == null) throw new global::System.ArgumentNullException("element");
+
+				LineEndingStyle oldValue = GetValue(element);
+				if (newValue != oldValue)
+				{
+					ValueChanging(element, oldValue, newValue);
+					element.generatedFileLineEndingsPropertyStorage = newValue;
+					ValueChanged(element, oldValue, newValue);
+				}
+			}
+		}
+
+		#endregion
 		#region EntityFrameworkVersion domain property code
 		
 		/// <summary>
