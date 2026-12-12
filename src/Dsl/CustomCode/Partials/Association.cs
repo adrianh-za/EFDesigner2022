@@ -417,6 +417,19 @@ namespace Sawczyn.EFDesigner.EFModel
          if (names.Length != suppliedCount)
             return $"{GetDisplayText()}: {end} ({endpoint.Name}) has an empty join column name. Remove extra commas or enter a name for each column.";
 
+         string[] trimmed = names.Select(name => name.Trim()).ToArray();
+         string repeated = trimmed.GroupBy(name => name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(group => group.Count() > 1)?.Key;
+         if (repeated != null)
+            return $"{GetDisplayText()}: {end} ({endpoint.Name}) uses the join column name '{repeated}' more than once.";
+
+         string otherColumns = sourceEnd ? TargetFKColumnName : SourceFKColumnName;
+         if (!string.IsNullOrWhiteSpace(otherColumns))
+         {
+            string shared = trimmed.Intersect(otherColumns.Split(',').Select(name => name.Trim()), StringComparer.OrdinalIgnoreCase).FirstOrDefault();
+            if (shared != null)
+               return $"{GetDisplayText()}: {end} ({endpoint.Name}) uses the join column name '{shared}', which the other end also uses.";
+         }
+
          return null;
       }
 

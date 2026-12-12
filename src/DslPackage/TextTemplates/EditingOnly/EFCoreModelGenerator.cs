@@ -1231,8 +1231,12 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
 
          protected static string BuildManyToManyJoin(Association association, string tableName)
          {
-            string sourceKeys = JoinForeignKeyColumns(association.Source, association.SourceFKColumnName);
-            string targetKeys = JoinForeignKeyColumns(association.Target, association.TargetFKColumnName);
+            // A blank end of a unidirectional join keeps the name EF Core gives it by convention
+            // ({navigation or class}{key}), so naming only one end doesn't rename the other.
+            // Bidirectional joins have always defaulted to {class}_{key}; keep that for existing databases.
+            bool unidirectional = association is UnidirectionalAssociation;
+            string sourceKeys = JoinForeignKeyColumns(association.Source, association.SourceFKColumnName, unidirectional ? association.Source.Name : null);
+            string targetKeys = JoinForeignKeyColumns(association.Target, association.TargetFKColumnName, unidirectional ? association.TargetPropertyName : null);
             string sourceDeleteBehavior = JoinDeleteBehavior(association.SourceDeleteAction);
             string targetDeleteBehavior = JoinDeleteBehavior(association.TargetDeleteAction);
 
@@ -1265,11 +1269,14 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
             return action == DeleteAction.None ? "NoAction" : "Cascade";
          }
 
-         private static string JoinForeignKeyColumns(ModelClass principal, string columns)
+         private static string JoinForeignKeyColumns(ModelClass principal, string columns, string conventionPrefix)
          {
-            return string.IsNullOrWhiteSpace(columns)
-                      ? string.Join(", ", principal.AllIdentityAttributes.Select(a => $"\"{principal.Name}_{a.Name}\""))
-                      : string.Join(", ", columns.Split(',').Select(QuoteColumnName));
+            if (!string.IsNullOrWhiteSpace(columns))
+               return string.Join(", ", columns.Split(',').Select(QuoteColumnName));
+
+            return string.Join(", ", principal.AllIdentityAttributes.Select(a => conventionPrefix == null
+                                                                                    ? $"\"{principal.Name}_{a.Name}\""
+                                                                                    : $"\"{conventionPrefix}{a.Name}\""));
          }
 
          private static string QuoteColumnName(string column)
