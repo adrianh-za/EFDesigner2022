@@ -351,6 +351,19 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                       : typeName;
          }
 
+         protected static string GetInitialValueLiteral(ModelAttribute modelAttribute)
+         {
+            string value = modelAttribute.InitialValue;
+            if (modelAttribute.PrimitiveType == "decimal")
+            {
+               value = value.TrimEnd();
+               if (!value.EndsWith("m", StringComparison.OrdinalIgnoreCase))
+                  value += "m";
+            }
+
+            return value;
+         }
+
          /// <summary>
          /// Generates all necessary files using the specified EF model file manager.
          /// </summary>
@@ -614,12 +627,10 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                                                                                      ? "'"
                                                                                      : string.Empty;
 
+                                                                string initialValue = GetInitialValueLiteral(x);
                                                                 string value = FullyQualified(quote.Length > 0
-                                                                                                 ? x.InitialValue.Trim(quote[0])
-                                                                                                 : x.InitialValue);
-
-                                                                if (x.FQPrimitiveType == "decimal")
-                                                                   value += "m";
+                                                                                                 ? initialValue.Trim(quote[0])
+                                                                                                 : initialValue);
 
                                                                 string name = x.ModelClass.ModelRoot.ReservedWords.Contains(x.Name.ToLower())
                                                                                  ? "@" + x.Name.ToLower()
@@ -1007,10 +1018,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                                     ? "'"
                                     : string.Empty;
 
-               string initialValue = modelAttribute.InitialValue;
-
-               if (modelAttribute.Type == "decimal")
-                  initialValue += "m";
+               string initialValue = GetInitialValueLiteral(modelAttribute);
 
                string lhs = modelAttribute.AutoProperty || string.IsNullOrEmpty(modelAttribute.BackingFieldName)
                                ? modelAttribute.Name
@@ -1098,10 +1106,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                                     ? "'"
                                     : string.Empty;
 
-               string initialValue = modelAttribute.InitialValue;
-
-               if (modelAttribute.Type == "decimal")
-                  initialValue += "m";
+               string initialValue = GetInitialValueLiteral(modelAttribute);
 
                string lhs = modelAttribute.AutoProperty || string.IsNullOrEmpty(modelAttribute.BackingFieldName)
                                ? modelAttribute.Name
@@ -1462,10 +1467,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                                        ? "'"
                                        : string.Empty;
 
-                  string initialValue = modelAttribute.InitialValue;
-
-                  if (modelAttribute.Type == "decimal")
-                     initialValue += "m";
+                  string initialValue = GetInitialValueLiteral(modelAttribute);
 
                   segments.Add($"Default value = {quote}{FullyQualified(initialValue.Trim('"'))}{quote}");
                }
