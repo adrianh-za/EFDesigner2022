@@ -15,6 +15,11 @@
    if (CSharpLineEndings.Normalize(conditional, LineEndingStyle.LF) != "#if DEBUG\n" + expected + "\n#endif\n")
       throw new InvalidOperationException("Normalizing C# changed a string in an inactive preprocessor branch.");
 
+   const string conditionalExpression = "class C { string Value =\n#if DEBUG\n@\"debug\r\nvalue\"\n#else\n@\"release\nvalue\"\n#endif\n; }";
+   const string expectedExpression = "class C { string Value =\n#if DEBUG\n\"debug\\r\\nvalue\"\n#else\n\"release\\nvalue\"\n#endif\n; }";
+   if (CSharpLineEndings.Normalize(conditionalExpression, LineEndingStyle.LF) != expectedExpression)
+      throw new InvalidOperationException("Normalizing an active literal missed the inactive branch on its trivia.");
+
    foreach (var version in new[] { EFVersion.EF6, EFVersion.EFCore })
    {
       var directory = Directory.CreateDirectory(Path.Combine(Host.ResolveParameterValue("", "", "OutputDirectory"), version.ToString())).FullName;

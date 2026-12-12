@@ -46,14 +46,15 @@ namespace Sawczyn.EFDesigner.EFModel
 
          public override SyntaxNode VisitLiteralExpression(LiteralExpressionSyntax node)
          {
+            var visited = (LiteralExpressionSyntax)base.VisitLiteralExpression(node);
             if (!(node.Token.Value is string value) || node.Token.Text.IndexOfAny(LineBreaks) < 0 || node.ContainsDiagnostics)
-               return node;
+               return visited;
 
             string literal = SymbolDisplay.FormatLiteral(value, quote: true);
             if (node.Token.Text.EndsWith("u8", StringComparison.Ordinal))
                literal += "u8";
 
-            return SyntaxFactory.ParseExpression(literal, options: ParseOptions).WithTriviaFrom(node);
+            return SyntaxFactory.ParseExpression(literal, options: ParseOptions).WithTriviaFrom(visited);
          }
 
          public override SyntaxNode VisitInterpolatedStringExpression(InterpolatedStringExpressionSyntax node)
@@ -98,7 +99,7 @@ namespace Sawczyn.EFDesigner.EFModel
             }
 
             literal.Append('"');
-            return SyntaxFactory.ParseExpression(literal.ToString(), options: ParseOptions).WithTriviaFrom(node);
+            return SyntaxFactory.ParseExpression(literal.ToString(), options: ParseOptions).WithTriviaFrom(visited);
          }
 
          private static SyntaxTrivia InlineTrivia(SyntaxTrivia trivia)
