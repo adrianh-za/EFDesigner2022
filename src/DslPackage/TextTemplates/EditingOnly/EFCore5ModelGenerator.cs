@@ -226,6 +226,19 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
          }
 
          /// <summary>
+         /// CURRENT_TIMESTAMP is UTC on SQLite and PostgreSQL but local time on SQL Server and MySQL,
+         /// so the generated code picks the store function for the provider the context runs on.
+         /// </summary>
+         private static string CurrentTimestampSql(bool utc)
+         {
+            return utc
+                      ? "Database.ProviderName == \"Microsoft.EntityFrameworkCore.SqlServer\" ? \"SYSUTCDATETIME()\""
+                      + " : Database.ProviderName == \"Pomelo.EntityFrameworkCore.MySql\" || Database.ProviderName == \"MySql.EntityFrameworkCore\" ? \"(UTC_TIMESTAMP())\""
+                      + " : \"CURRENT_TIMESTAMP\""
+                      : "Database.ProviderName == \"Microsoft.EntityFrameworkCore.Sqlite\" ? \"(datetime('now', 'localtime'))\" : \"CURRENT_TIMESTAMP\"";
+         }
+
+         /// <summary>
          /// Creates the code segments of a model attribute.
          /// </summary>
          /// <param name="modelAttribute">The model attribute.</param>
@@ -247,24 +260,24 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                switch (modelAttribute.Type)
                {
                   case "String":
-                     segments.Add($"HasDefaultValue(\"{modelAttribute.InitialValue.Trim(' ', '"')}\")");
-
-                     break;
-
                   case "Char":
-                     segments.Add($"HasDefaultValue('{modelAttribute.InitialValue.Trim(' ', '\'')}')");
+                     string literal = GetInitialValueExpression(modelAttribute);
+                     if (literal != "null")
+                        segments.Add($"HasDefaultValue({literal})");
 
                      break;
 
                   case "DateTime":
-                     if (modelAttribute.InitialValue == "DateTime.UtcNow" || modelAttribute.InitialValue == "DateTime.Now")
-                        segments.Add("HasDefaultValueSql(\"CURRENT_TIMESTAMP\")");
+                     if (modelAttribute.InitialValue.Trim() == "DateTime.UtcNow")
+                        segments.Add($"HasDefaultValueSql({CurrentTimestampSql(utc: true)})");
+                     else if (modelAttribute.InitialValue.Trim() == "DateTime.Now")
+                        segments.Add($"HasDefaultValueSql({CurrentTimestampSql(utc: false)})");
 
                      break;
 
                   case "DateTimeOffset":
-                     if (modelAttribute.InitialValue == "DateTimeOffset.UtcNow" || modelAttribute.InitialValue == "DateTimeOffset.Now")
-                        segments.Add("HasDefaultValueSql(\"CURRENT_TIMESTAMP\")");
+                     if (modelAttribute.InitialValue.Trim() == "DateTimeOffset.UtcNow" || modelAttribute.InitialValue.Trim() == "DateTimeOffset.Now")
+                        segments.Add("HasDefaultValueSql(Database.ProviderName == \"Microsoft.EntityFrameworkCore.SqlServer\" ? \"SYSDATETIMEOFFSET()\" : \"CURRENT_TIMESTAMP\")");
 
                      break;
 
@@ -280,7 +293,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                         segments.Add($"HasDefaultValue({enumFQN.Trim()}.{enumValue.Trim()})");
                      }
                      else
-                        segments.Add($"HasDefaultValue({GetInitialValueLiteral(modelAttribute)})");
+                        segments.Add($"HasDefaultValue({GetInitialValueExpression(modelAttribute)})");
 
                      break;
                }
