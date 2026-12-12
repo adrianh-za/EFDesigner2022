@@ -31,11 +31,9 @@ function Test-GeneratedModel([string]$fixtureName, [string]$json, [switch]$Trans
     $testDirectory = Join-Path $scratch $fixtureName
     $templates = Join-Path $testDirectory 'templates'
     [void][IO.Directory]::CreateDirectory($templates)
-    # The standalone T4 host treats trailing newlines after a class feature block as generated text.
-    Get-ChildItem -LiteralPath (Join-Path $root 'src/DslPackage/TextTemplates') -Filter '*.ttinclude' -File | ForEach-Object {
-        $include = [IO.File]::ReadAllText($_.FullName).TrimEnd([char[]]"`r`n")
-        [IO.File]::WriteAllText((Join-Path $templates $_.Name), $include)
-    }
+    # Use the shipped include files byte for byte.
+    Get-ChildItem -LiteralPath (Join-Path $root 'src/DslPackage/TextTemplates') -Filter '*.ttinclude' -File |
+        Copy-Item -Destination $templates
 
     $references = foreach ($assembly in 'Sawczyn.EFDesigner.EFModel.Dsl.dll', 'Microsoft.VisualStudio.Modeling.Sdk.dll',
         'Microsoft.VisualStudio.TextTemplating.Interfaces.10.0.dll', 'Microsoft.VisualStudio.TextTemplating.Interfaces.11.0.dll',
@@ -68,8 +66,8 @@ function Test-GeneratedModel([string]$fixtureName, [string]$json, [switch]$Trans
     if ($LASTEXITCODE -ne 0) { throw "The generated $fixtureName fixture did not build and verify successfully." }
 }
 
-function Assert-ImportFixture([string]$parser, [string]$framework) {
-    $fixture = (Get-Item -LiteralPath (Join-Path $root "src/Testing/EFCoreImport/bin/Release/$framework/EFCoreImport.dll")).FullName
+function Assert-ImportFixture([string]$parser, [string]$framework, [string]$project = 'EFCoreImport') {
+    $fixture = (Get-Item -LiteralPath (Join-Path $root "src/Testing/$project/bin/Release/$framework/EFCoreImport.dll")).FullName
     $fixtureModel = Read-ImportedModel $parser $fixture 'EFCoreImport.ImportContext'
     $project = $fixtureModel.Classes | Where-Object Name -EQ 'Project'
     $tag = $fixtureModel.Classes | Where-Object Name -EQ 'Tag'
@@ -105,6 +103,10 @@ function Assert-ImportFixture([string]$parser, [string]$framework) {
 
 try {
     $parser11 = Get-Parser 11 'net11.0'
+    $parser7 = Get-Parser 7 'net8.0'
+    $parser8 = Get-Parser 8 'net8.0'
+    Assert-ImportFixture $parser7 'net7.0' 'EFCoreImport.Legacy'
+    Assert-ImportFixture $parser8 'net8.0' 'EFCoreImport.Legacy'
     $parser9 = Get-Parser 9 'net10.0'
     $parser10 = Get-Parser 10 'net10.0'
     Assert-ImportFixture $parser9 'net8.0'

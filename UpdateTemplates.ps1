@@ -44,7 +44,11 @@ $files =
 foreach ($f in $files) {
    try {
       "Processing $f"
-      [regex]::Replace((get-content src\DslPackage\TextTemplates\EditingOnly\$f.cs -Raw), $search, $replace) | set-content src\DslPackage\TextTemplates\$f.ttinclude
+      $source = Join-Path $PSScriptRoot "src\DslPackage\TextTemplates\EditingOnly\$f.cs"
+      $target = Join-Path $PSScriptRoot "src\DslPackage\TextTemplates\$f.ttinclude"
+      # No trailing newline: the standalone T4 host treats text after the last class feature block as output.
+      $include = [regex]::Replace([IO.File]::ReadAllText($source), $search, $replace).TrimEnd("`r", "`n")
+      [IO.File]::WriteAllText($target, $include)
    } catch {
       "** Did not process $f"
    }

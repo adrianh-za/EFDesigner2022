@@ -48,6 +48,15 @@ jobs:
         run: |
           msbuild src/EFDesigner2022.sln /restore /p:RestorePackagesConfig=true /p:Configuration=Release '/p:Platform=Any CPU' /p:TransformOnBuild=false /p:DeployExtension=false /p:PostBuildEvent= /nologo /verbosity:minimal
 
+      - name: Verify generated templates match their sources
+        shell: pwsh
+        run: |
+          # The pre-build step regenerates the packaged .ttinclude files from TextTemplates/EditingOnly.
+          git diff --exit-code --stat -- src/DslPackage/TextTemplates src/DslPackage/ProjectItemTemplates/EFModel.xsd
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Packaged templates differ from their EditingOnly sources. Run UpdateTemplates.ps1 and commit the result.'
+          }
+
       - name: Verify the VSIX version and parser payload
         shell: pwsh
         run: |

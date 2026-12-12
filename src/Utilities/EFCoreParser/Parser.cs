@@ -7,8 +7,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata;
 
-using EFCore8Parser;
-
 using Newtonsoft.Json;
 
 using ParsingModels;
