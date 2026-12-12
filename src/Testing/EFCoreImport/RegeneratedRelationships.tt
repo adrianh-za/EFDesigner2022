@@ -4,11 +4,13 @@
 <#@ import namespace="Sawczyn.EFDesigner.EFModel" #>
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using EFCoreImport;
 
-var options = new DbContextOptionsBuilder<RegeneratedContext>().UseSqlite("Data Source=:memory:").Options;
-using var db = new RegeneratedContext(options);
+using var db = OpenContext<ImportedJoin>();
 var project = db.Model.FindEntityType(typeof(Project))!;
 var ownerKey = project.FindNavigation(nameof(Project.Owner))!.ForeignKey.Properties.Single();
 if (ownerKey.Name != nameof(Project.OwnerId) || ownerKey.GetColumnName(StoreObjectIdentifier.Table(project.GetTableName()!)) != "owner_ref")
@@ -21,9 +23,47 @@ if (join.GetTableName() != table.Name || string.Join(",", sourceKey.Properties.S
     string.Join(",", sourceKey.PrincipalKey.Properties.Select(p => p.Name)) != "Id,Edition" ||
     targetKey.Properties.Single().GetColumnName(table) != "tag_ref")
    throw new InvalidOperationException("The regenerated join did not preserve its table and ordered foreign keys.");
-Console.WriteLine("Regenerated EF Core relationships match the imported foreign-key mappings.");
+using var configured = OpenContext<ConfiguredJoin>();
+using var conventional = OpenContext<ConventionalJoin>();
+using var conventionalConfigured = OpenContext<ConventionalConfiguredJoin>();
+VerifyDeleteActions(db, configured, ReferentialAction.NoAction, ReferentialAction.Cascade);
+VerifyDeleteActions(conventional, conventionalConfigured, ReferentialAction.Cascade, ReferentialAction.NoAction);
+Console.WriteLine("Regenerated EF Core relationships preserve the imported mappings and apply per-end join delete actions.");
 
-sealed class RegeneratedContext(DbContextOptions<RegeneratedContext> options) : DbContext(options)
+static RegeneratedContext<TJoin> OpenContext<TJoin>()
+{
+   var options = new DbContextOptionsBuilder<RegeneratedContext<TJoin>>().UseSqlite("Data Source=:memory:").Options;
+   return new RegeneratedContext<TJoin>(options);
+}
+
+static void VerifyDeleteActions(DbContext baseline, DbContext configured, ReferentialAction sourceAction, ReferentialAction targetAction)
+{
+   var originalKeys = JoinForeignKeys(baseline);
+   var updatedKeys = JoinForeignKeys(configured);
+   foreach (var (principal, action) in new[] { ("Project", sourceAction), ("Tag", targetAction) })
+   {
+      var original = originalKeys.Single(fk => fk.PrincipalTable == principal);
+      var updated = updatedKeys.Single(fk => fk.PrincipalTable == principal);
+      if (original.OnDelete != ReferentialAction.Cascade || updated.OnDelete != action ||
+          updated.Name != original.Name || !updated.Columns.SequenceEqual(original.Columns) ||
+          !updated.PrincipalColumns!.SequenceEqual(original.PrincipalColumns!))
+         throw new InvalidOperationException($"The generated {principal} join constraint changed beyond its configured delete action.");
+   }
+}
+
+static IReadOnlyList<AddForeignKeyOperation> JoinForeignKeys(DbContext context)
+{
+   var model = context.GetService<IDesignTimeModel>().Model.GetRelationalModel();
+   return context.GetService<IMigrationsModelDiffer>().GetDifferences(null, model)
+                 .OfType<CreateTableOperation>().Single(table => table.Name == "ProjectTags").ForeignKeys;
+}
+
+sealed class ImportedJoin;
+sealed class ConfiguredJoin;
+sealed class ConventionalJoin;
+sealed class ConventionalConfiguredJoin;
+
+sealed class RegeneratedContext<TJoin>(DbContextOptions<RegeneratedContext<TJoin>> options) : DbContext(options)
 {
    protected override void OnModelCreating(ModelBuilder modelBuilder)
    {
@@ -31,6 +71,7 @@ sealed class RegeneratedContext(DbContextOptions<RegeneratedContext> options) : 
 <#
 var json = Host.ResolveParameterValue("", "", "ModelJson");
 var modelFile = Path.ChangeExtension(json, ".efmodel");
+var configuredModelFile = Path.ChangeExtension(json, ".delete-actions.efmodel");
 using (var store = new Store(typeof(EFModelDomainModel)))
 using (var transaction = store.TransactionManager.BeginTransaction("Import fixture"))
 {
@@ -41,18 +82,14 @@ using (var transaction = store.TransactionManager.BeginTransaction("Import fixtu
    if (!(bool)import.Invoke(new AssemblyProcessor(store), new object[] { json, new List<ModelElement>() }))
       throw new InvalidOperationException("Could not import the fixture.");
    File.WriteAllText(modelFile, EFModelSerializationHelper.Instance.GetSerializedModelString(ModelRoot, Encoding.UTF8));
+   var tags = FixtureGenerator.GetTags(ModelRoot.Classes.Single(c => c.Name == "Project"));
+   tags.SourceDeleteAction = DeleteAction.None;
+   tags.TargetDeleteAction = DeleteAction.Cascade;
+   File.WriteAllText(configuredModelFile, EFModelSerializationHelper.Instance.GetSerializedModelString(ModelRoot, Encoding.UTF8));
    transaction.Commit();
 }
-using (var store = new Store(typeof(EFModelDomainModel)))
-using (var transaction = store.TransactionManager.BeginTransaction("Reload fixture", true))
-{
-   var result = new SerializationResult();
-   ModelRoot = EFModelSerializationHelper.Instance.LoadModel(result, store, modelFile, null, null, null);
-   if (result.Failed || ModelRoot == null)
-      throw new InvalidOperationException("Could not reload the imported model.");
-   new FixtureGenerator(this).WriteRelationships(ModelRoot.Classes.Single(c => c.Name == "Project"));
-   transaction.Commit();
-}
+WriteMappings(modelFile, "ImportedJoin", "ConventionalJoin", DeleteAction.Default, DeleteAction.Default);
+WriteMappings(configuredModelFile, "ConfiguredJoin", "ConventionalConfiguredJoin", DeleteAction.None, DeleteAction.Cascade);
 #>
    }
 }
@@ -60,21 +97,55 @@ using (var transaction = store.TransactionManager.BeginTransaction("Reload fixtu
 <#+
 public ModelRoot ModelRoot { get; private set; }
 
+private void WriteMappings(string modelFile, string importedVariant, string conventionalVariant, DeleteAction source, DeleteAction target)
+{
+   using (var store = new Store(typeof(EFModelDomainModel)))
+   using (var transaction = store.TransactionManager.BeginTransaction("Reload fixture", true))
+   {
+      var result = new SerializationResult();
+      ModelRoot = EFModelSerializationHelper.Instance.LoadModel(result, store, modelFile, null, null, null);
+      if (result.Failed || ModelRoot == null)
+         throw new InvalidOperationException("Could not reload the imported model.");
+
+      var project = ModelRoot.Classes.Single(c => c.Name == "Project");
+      var tags = FixtureGenerator.GetTags(project);
+      if (tags.SourceDeleteAction != source || tags.TargetDeleteAction != target)
+         throw new InvalidOperationException("The join's delete actions did not survive the model reload.");
+
+      var generator = new FixtureGenerator(this);
+      generator.WriteRelationships(project, importedVariant);
+      tags.SourceFKColumnName = tags.TargetFKColumnName = null;
+      tags.SourceDeleteAction = target;
+      tags.TargetDeleteAction = source;
+      generator.WriteRelationships(project, conventionalVariant);
+      transaction.Commit();
+   }
+}
+
 private sealed class FixtureGenerator : EFCore5ModelGenerator
 {
    public FixtureGenerator(GeneratedTextTransformation host) : base(host) { }
 
-   public void WriteRelationships(ModelClass project)
+   public static Association GetTags(ModelClass project)
    {
-      Association tags = Association.GetLinksToTargets(project).Single(a => a.JoinTableName == "ProjectTags");
+      return Association.GetLinksToTargets(project).Single(a => a.JoinTableName == "ProjectTags");
+   }
+
+   public void WriteRelationships(ModelClass project, string variant)
+   {
+      Association tags = GetTags(project);
       string targetColumn = tags.TargetFKColumnName;
       tags.TargetFKColumnName = " \t ";
       if (!BuildManyToManyJoin(tags, tags.JoinTableName).Contains("HasForeignKey(\"Tag_Id\")"))
          throw new InvalidOperationException("A whitespace-only list did not use the default target join column.");
 
       tags.TargetFKColumnName = targetColumn;
-      tags.SourceFKColumnName = string.Join(" , ", tags.SourceFKColumnName.Split(',').Select(name => " " + name + " "));
+      if (!string.IsNullOrWhiteSpace(tags.SourceFKColumnName))
+         tags.SourceFKColumnName = string.Join(" , ", tags.SourceFKColumnName.Split(',').Select(name => " " + name + " "));
+      Output($"if (typeof(TJoin) == typeof({variant}))");
+      Output("{");
       WriteUnidirectionalNonDependentAssociations(project, new List<Association>(), new List<string>());
+      Output("}");
    }
 }
 #>

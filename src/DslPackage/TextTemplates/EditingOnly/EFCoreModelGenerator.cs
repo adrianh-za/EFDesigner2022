@@ -16,7 +16,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
    {
       #region Template
 
-      // EFDesigner v4.2.9.0
+      // EFDesigner v4.2.9.1
       // Copyright (c) 2017-2023 Michael Sawczyn
       // https://github.com/msawczyn/EFDesigner
 
@@ -1156,7 +1156,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                                              : association.JoinTableName;
 
                         segments.Add(string.IsNullOrWhiteSpace(association.SourceFKColumnName) && string.IsNullOrWhiteSpace(association.TargetFKColumnName)
-                                        ? $"UsingEntity(x => x.ToTable(\"{tableMap}\"))"
+                                        ? BuildConventionManyToManyJoin(association, tableMap)
                                         : BuildManyToManyJoin(association, tableMap));
                      }
                      else
@@ -1231,11 +1231,36 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
          {
             string sourceKeys = JoinForeignKeyColumns(association.Source, association.SourceFKColumnName);
             string targetKeys = JoinForeignKeyColumns(association.Target, association.TargetFKColumnName);
+            string sourceDeleteBehavior = JoinDeleteBehavior(association.SourceDeleteAction);
+            string targetDeleteBehavior = JoinDeleteBehavior(association.TargetDeleteAction);
 
             return "UsingEntity<Dictionary<string, object>>("
-                 + $"right => right.HasOne<{association.Target.FullName}>().WithMany().HasForeignKey({targetKeys}).OnDelete(DeleteBehavior.Cascade),"
-                 + $"left => left.HasOne<{association.Source.FullName}>().WithMany().HasForeignKey({sourceKeys}).OnDelete(DeleteBehavior.Cascade),"
+                 + $"right => right.HasOne<{association.Target.FullName}>().WithMany().HasForeignKey({targetKeys}).OnDelete(DeleteBehavior.{targetDeleteBehavior}),"
+                 + $"left => left.HasOne<{association.Source.FullName}>().WithMany().HasForeignKey({sourceKeys}).OnDelete(DeleteBehavior.{sourceDeleteBehavior}),"
                  + $"join => join.ToTable(\"{tableName}\"))";
+         }
+
+         private static string BuildConventionManyToManyJoin(UnidirectionalAssociation association, string tableName)
+         {
+            if (association.SourceDeleteAction == DeleteAction.Default && association.TargetDeleteAction == DeleteAction.Default)
+               return $"UsingEntity(x => x.ToTable(\"{tableName}\"))";
+
+            // The skip navigations identify both existing foreign keys, including those of a self-join.
+            string sourceType = association.Source.FullName;
+            string navigationName = $"nameof({sourceType}.{association.TargetPropertyName})";
+            string segment = $"UsingEntity(x => {{ x.ToTable(\"{tableName}\"); "
+                           + $"var navigation = modelBuilder.Entity<{sourceType}>().Metadata.FindSkipNavigation({navigationName})!; ";
+            if (association.SourceDeleteAction != DeleteAction.Default)
+               segment += $"navigation.ForeignKey!.DeleteBehavior = DeleteBehavior.{JoinDeleteBehavior(association.SourceDeleteAction)}; ";
+            if (association.TargetDeleteAction != DeleteAction.Default)
+               segment += $"navigation.Inverse!.ForeignKey!.DeleteBehavior = DeleteBehavior.{JoinDeleteBehavior(association.TargetDeleteAction)}; ";
+
+            return segment + "})";
+         }
+
+         private static string JoinDeleteBehavior(DeleteAction action)
+         {
+            return action == DeleteAction.None ? "NoAction" : "Cascade";
          }
 
          private static string JoinForeignKeyColumns(ModelClass principal, string columns)
