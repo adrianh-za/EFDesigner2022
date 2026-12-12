@@ -179,11 +179,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                   string fileName = Path.Combine(OutputPath, block.Name);
                   string content = headerText + template.ToString(block.Start, block.Length) + footerText;
                   if (string.Equals(Path.GetExtension(fileName), ".cs", StringComparison.OrdinalIgnoreCase))
-                  {
-                     content = content.Replace("\r\n", "\n").Replace('\r', '\n');
-                     if (GeneratedFileLineEndings == LineEndingStyle.CRLF)
-                        content = content.Replace("\n", "\r\n");
-                  }
+                     content = CSharpLineEndings.Normalize(content, GeneratedFileLineEndings);
 
                   generatedFileNames.Add(fileName);
                   CreateFile(fileName, content);
