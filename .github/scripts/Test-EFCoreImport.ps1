@@ -23,12 +23,13 @@ function Read-ImportedModel([string]$parser, [string]$inputAssembly, [string]$co
     Get-Content -LiteralPath $json -Raw | ConvertFrom-Json
 }
 
-function Test-GeneratedModel([string]$fixtureName, [string]$json, [switch]$TransformOnly) {
+function Test-GeneratedModel([string]$fixtureName, [string]$json, [string]$framework = 'net11.0', [string]$efVersion = '11.0.1',
+                             [string]$BuildDirectory) {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
     $installation = & $vswhere -latest -version '[18.12,19.0)' -property installationPath
     $transform = Join-Path $installation 'Common7/IDE/TextTransform.exe'
     $dsl = Join-Path $root 'src/Dsl/bin/Release'
-    $testDirectory = Join-Path $scratch $fixtureName
+    $testDirectory = Join-Path $scratch "$fixtureName-$framework"
     $templates = Join-Path $testDirectory 'templates'
     [void][IO.Directory]::CreateDirectory($templates)
     # Use the shipped include files byte for byte.
@@ -44,26 +45,42 @@ function Test-GeneratedModel([string]$fixtureName, [string]$json, [switch]$Trans
     $design = Get-ChildItem "$env:WINDIR/Microsoft.NET/assembly/GAC_MSIL/System.Data.Entity.Design" -Recurse -Filter 'System.Data.Entity.Design.dll' |
         Select-Object -First 1 -ExpandProperty FullName
     $template = Join-Path $root "src/Testing/EFCoreImport/$fixtureName.tt"
-    $parameters = @('-a', "!!OutputDirectory!$testDirectory")
+    $parameters = @('-a', "!!OutputDirectory!$testDirectory", '-a', "!!EFPackageVersion!$efVersion")
     if ($json) { $parameters += @('-a', "!!ModelJson!$json") }
     & $transform -I $templates -P $dsl -r $design @references @parameters -out (Join-Path $testDirectory 'Program.cs') $template
     if ($LASTEXITCODE -ne 0) { throw "Could not generate the $fixtureName fixture." }
-    if ($TransformOnly) { return }
 
+    # The fixture project's matching target framework supplies the EF Core version under test.
     $fixtureProject = [Security.SecurityElement]::Escape((Join-Path $root 'src/Testing/EFCoreImport/EFCoreImport.csproj'))
-    $testProject = Join-Path $testDirectory "$fixtureName.csproj"
+    $projectDirectory = if ($BuildDirectory) { Join-Path $testDirectory $BuildDirectory } else { $testDirectory }
+    $outputType = if ($BuildDirectory) { 'Library' } else { 'Exe' }
+    $testProject = Join-Path $projectDirectory "$fixtureName.csproj"
     @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <OutputType>Exe</OutputType>
+    <TargetFramework>$framework</TargetFramework>
+    <OutputType>$outputType</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="$fixtureProject" /></ItemGroup>
 </Project>
 "@ | Set-Content -LiteralPath $testProject
-    & dotnet run --project $testProject --configuration Release
-    if ($LASTEXITCODE -ne 0) { throw "The generated $fixtureName fixture did not build and verify successfully." }
+    if ($BuildDirectory) {
+        & dotnet build $testProject --configuration Release
+        if ($LASTEXITCODE -ne 0) { throw "The generated $fixtureName code did not compile for $framework." }
+        return
+    }
+
+    # Only the .NET 11 runtime is guaranteed on the runner; older target frameworks run on it.
+    $previousRollForward = $env:DOTNET_ROLL_FORWARD
+    $env:DOTNET_ROLL_FORWARD = 'Major'
+    try {
+        & dotnet run --project $testProject --configuration Release
+    } finally {
+        $env:DOTNET_ROLL_FORWARD = $previousRollForward
+    }
+    if ($LASTEXITCODE -ne 0) { throw "The generated $fixtureName fixture did not build and verify successfully on $framework." }
+    Write-Host "Verified $fixtureName on $framework with EF Core $efVersion."
 }
 
 function Assert-ImportFixture([string]$parser, [string]$framework, [string]$project = 'EFCoreImport') {
@@ -113,10 +130,13 @@ try {
     Assert-ImportFixture $parser9 'net9.0'
     Assert-ImportFixture $parser10 'net10.0'
     Assert-ImportFixture $parser11 'net11.0'
-    Test-GeneratedModel 'RegeneratedRelationships' (Join-Path $scratch 'EFCoreImport.ImportContext.json')
-    Test-GeneratedModel 'GeneratedDefaultValues'
-    Test-GeneratedModel 'GeneratedOneToOne'
-    Test-GeneratedModel 'GeneratedLineEndings' -TransformOnly
+    $importJson = Join-Path $scratch 'EFCoreImport.ImportContext.json'
+    foreach ($target in @(@('net9.0', '9.0.23'), @('net10.0', '10.0.16'), @('net11.0', '11.0.1'))) {
+        Test-GeneratedModel 'RegeneratedRelationships' $importJson $target[0] $target[1]
+        Test-GeneratedModel 'GeneratedDefaultValues' $null $target[0] $target[1]
+        Test-GeneratedModel 'GeneratedOneToOne' $null $target[0] $target[1]
+    }
+    Test-GeneratedModel 'GeneratedLineEndings' -BuildDirectory 'EFCore'
 
     $wrongVersion = Join-Path $root 'src/Testing/EFCoreImport/bin/Release/net10.0/EFCoreImport.dll'
     $diagnostic = & $parser9 $wrongVersion (Join-Path $scratch 'wrong-version.json') 2>&1 | Out-String

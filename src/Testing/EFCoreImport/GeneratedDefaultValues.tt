@@ -9,7 +9,7 @@ using (store.TransactionManager.BeginTransaction("Create default-value fixture")
    ModelRoot = new ModelRoot(store)
    {
       EntityFrameworkVersion = EFVersion.EFCore,
-      EntityFrameworkPackageVersion = "11.0.1",
+      EntityFrameworkPackageVersion = PackageVersion(),
       EntityContainerName = "DefaultsContext",
       Namespace = "DefaultValues",
       EnumNamespace = "DefaultValues.Types",
@@ -101,6 +101,13 @@ void AssertSql(string name, string? expected)
 <#@ include file="EFDesigner.ttinclude" once="true" #>
 <#+
 public ModelRoot ModelRoot { get; private set; }
+
+// The CI matrix passes the EF Core version the generated code is compiled against.
+private string PackageVersion()
+{
+   string version = Host.ResolveParameterValue("", "", "EFPackageVersion");
+   return string.IsNullOrEmpty(version) ? "11.0.1" : version;
+}
 
 private static void AddAttribute(ModelClass row, string name, string type, string initialValue = "", string databaseDefault = "")
 {

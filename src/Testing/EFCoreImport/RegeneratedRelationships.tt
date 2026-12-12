@@ -84,7 +84,7 @@ using (var transaction = store.TransactionManager.BeginTransaction("Import fixtu
 {
    ModelRoot = new ModelRoot(store);
    ModelRoot.EntityFrameworkVersion = EFVersion.EFCore;
-   ModelRoot.EntityFrameworkPackageVersion = "11.0.1";
+   ModelRoot.EntityFrameworkPackageVersion = PackageVersion();
    var import = typeof(AssemblyProcessor).GetMethod("TryProcessIntermediateFile", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
    if (!(bool)import.Invoke(new AssemblyProcessor(store), new object[] { json, new List<ModelElement>() }))
       throw new InvalidOperationException("Could not import the fixture.");
@@ -103,6 +103,13 @@ WriteMappings(configuredModelFile, "ConfiguredJoin", "ConventionalConfiguredJoin
 <#@ include file="EFDesigner.ttinclude" once="true" #>
 <#+
 public ModelRoot ModelRoot { get; private set; }
+
+// The CI matrix passes the EF Core version the generated code is compiled against.
+private string PackageVersion()
+{
+   string version = Host.ResolveParameterValue("", "", "EFPackageVersion");
+   return string.IsNullOrEmpty(version) ? "11.0.1" : version;
+}
 
 private void WriteMappings(string modelFile, string importedVariant, string conventionalVariant, DeleteAction source, DeleteAction target, string oneSidedVariant)
 {

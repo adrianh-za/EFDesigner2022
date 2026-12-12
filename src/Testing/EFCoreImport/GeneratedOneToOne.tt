@@ -9,7 +9,7 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
    ModelRoot = new ModelRoot(store)
    {
       EntityFrameworkVersion = EFVersion.EFCore,
-      EntityFrameworkPackageVersion = "11.0.1",
+      EntityFrameworkPackageVersion = PackageVersion(),
       EntityContainerName = "OneToOneContext",
       Namespace = "OneToOne.Model",
       LazyLoadingEnabled = false,
@@ -78,6 +78,13 @@ void AssertOneToOne(Type principal, string navigationName, Type dependent)
 <#@ include file="EFDesigner.ttinclude" once="true" #>
 <#+
 public ModelRoot ModelRoot { get; private set; }
+
+// The CI matrix passes the EF Core version the generated code is compiled against.
+private string PackageVersion()
+{
+   string version = Host.ResolveParameterValue("", "", "EFPackageVersion");
+   return string.IsNullOrEmpty(version) ? "11.0.1" : version;
+}
 
 private ModelClass AddEntity(string name)
 {
