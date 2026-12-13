@@ -157,6 +157,6 @@ jobs:
           gh release create "$TAG" "$VSIX" "$VSIX.sha256" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Entity Framework Visual Editor Plus $VERSION" \
+            --title "EFDesignerPlus $VERSION" \
             --notes-file release-notes.md \
             --latest
