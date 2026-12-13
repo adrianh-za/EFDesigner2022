@@ -23,6 +23,18 @@ namespace EF6Parser
       private readonly DbContext dbContext;
       private readonly MetadataWorkspace metadata;
 
+      /// <summary>
+      /// A SQL Server connection string that is never opened: the model is read without a database.
+      /// </summary>
+      private const string PlaceholderConnectionString = "Data Source=(localdb)\\EF6Parser;Initial Catalog=EF6Parser;Integrated Security=True";
+
+      private sealed class FixedManifestTokenResolver : IManifestTokenResolver
+      {
+         public const string Token = "2008";
+
+         public string ResolveManifestToken(System.Data.Common.DbConnection connection) => Token;
+      }
+
       public Parser(Assembly assembly, Logger logger, string dbContextTypeName = null) : base(logger)
       {
          this.assembly = assembly;
@@ -68,17 +80,30 @@ namespace EF6Parser
             throw new MissingMethodException("Can't find constructor with one string parameter (connection string or connection name)");
          }
 
+         // Reading the model must not touch a database: pin the SQL Server manifest token so EF doesn't connect
+         // to ask the server for its version, and switch off the context's database initializer.
+         DbConfiguration.Loaded += (_, args) => args.ReplaceService<IManifestTokenResolver>((resolver, key) => new FixedManifestTokenResolver());
+         typeof(Database).GetMethod(nameof(Database.SetInitializer))
+                         .MakeGenericMethod(contextType)
+                         .Invoke(null, new object[] { null });
+
          try
          {
-            DbContextInfo dbContextInfo = new DbContextInfo(contextType, new DbProviderInfo("System.Data.SqlClient", "2008"));
+            DbContextInfo dbContextInfo = new DbContextInfo(contextType, new DbProviderInfo("System.Data.SqlClient", FixedManifestTokenResolver.Token));
             dbContext = dbContextInfo.CreateInstance();
          }
          catch (InvalidOperationException e)
          {
-            dbContext = assembly.CreateInstance(contextType.FullName, false, BindingFlags.Default, null, new object[] {"App=EntityFramework"}, null, null) as DbContext
+            // The context's own constructor named a connection that isn't configured here.
+            log.Debug($"DbContextInfo couldn't create the context: {e.Message}");
+         }
+
+         // DbContextInfo returns null when the context has no parameterless constructor.
+         if (dbContext == null)
+         {
+            dbContext = constructor.Invoke(new object[] { PlaceholderConnectionString }) as DbContext
                      ?? throw new Exception($"Failed to create an instance of {contextType.FullName}. "
-                                          + "Please ensure it has either a default constructor or a constructor with one string parameter (connection string or connection name)",
-                                            e);
+                                          + "Please ensure it has a constructor with one string parameter (connection string or connection name)");
          }
 
          metadata = ((IObjectContextAdapter)dbContext).ObjectContext.MetadataWorkspace;

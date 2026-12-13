@@ -6,11 +6,15 @@
       <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
       <RuntimeIdentifier>win-x64</RuntimeIdentifier>
       <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-      <TargetFramework>netcoreapp3.1</TargetFramework>
+      <TargetFramework>net10.0</TargetFramework>
       <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
       <PublishSingleFile>true</PublishSingleFile>
       <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
-      <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+      <!-- Audit transitive packages too: they ship inside the self-contained executable. -->
+      <NuGetAudit>true</NuGetAudit>
+      <NuGetAuditMode>all</NuGetAuditMode>
+      <NuGetAuditLevel>low</NuGetAuditLevel>
+      <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
    </PropertyGroup>
 
    <PropertyGroup Condition="'$(Configuration)'=='Debug'">
@@ -26,19 +30,8 @@
    </ItemGroup>
 
    <ItemGroup>
-      <PackageReference Include="EntityFramework" Version="6.4.4" />
-      <PackageReference Include="Microsoft.VisualStudio.RpcContracts" Version="17.3.19" />
-      <PackageReference Include="Microsoft.VisualStudio.Threading" Version="17.3.44" />
-      <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
-      <PackageReference Include="StreamJsonRpc" Version="2.12.27" />
-      <PackageReference Include="System.Configuration.ConfigurationManager" Version="6.0.0" />
-      <PackageReference Include="System.Diagnostics.Debug" Version="4.3.0" />
-      <PackageReference Include="System.IO.FileSystem" Version="4.3.0" />
-      <PackageReference Include="System.Net.NameResolution" Version="4.3.0" />
-      <PackageReference Include="System.Net.Primitives" Version="4.3.1" />
-      <PackageReference Include="System.Runtime.Extensions" Version="4.3.1" />
-      <PackageReference Include="System.Runtime.InteropServices" Version="4.3.0" />
-      <PackageReference Include="System.Threading" Version="4.3.0" />
+      <PackageReference Include="EntityFramework" Version="6.5.2" />
+      <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
    </ItemGroup>
 
    <ItemGroup>

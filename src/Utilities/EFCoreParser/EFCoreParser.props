@@ -1,6 +1,11 @@
 <Project>
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- Audit transitive packages too: each importer ships them inside its self-contained executable. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>
@@ -10,10 +15,14 @@
     <Compile Include="$(MSBuildThisFileDirectory)PackageAssetResolver.cs" Link="PackageAssetResolver.cs" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="$(EfCoreVersion)" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EfCoreVersion)" />
-    <!-- The EF Core 5-8 parsers have always carried the SQL Server provider, so an application can be imported
+    <!-- The EF Core 6-8 parsers have always carried the SQL Server provider, so an application can be imported
          without it in the build output even when no NuGet packages folder holds it. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="$(EfCoreVersion)" Condition="'$(BundleSqlServerProvider)' == 'true'" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <!-- EF Core 7.0.20's SQL Server provider resolves Microsoft.Data.SqlClient 5.0.x, which pulls in vulnerable
+         Azure.Identity, Microsoft.Identity.Client and System.Formats.Asn1 versions. Lift them to patched releases. -->
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.1.7" Condition="'$(EfCoreVersion)' == '7.0.20'" />
+    <PackageReference Include="System.Formats.Asn1" Version="8.0.2" Condition="'$(EfCoreVersion)' == '7.0.20'" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\ParsingModels\ParsingModels.csproj" />
   </ItemGroup>
 </Project>

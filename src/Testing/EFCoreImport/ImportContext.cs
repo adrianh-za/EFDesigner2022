@@ -15,7 +15,12 @@ public sealed class ImportContext(DbContextOptions<ImportContext> options) : DbC
       modelBuilder.Entity<Project>().HasKey(project => new { project.Id, project.Edition });
       modelBuilder.Entity<Project>()
                   .HasMany(project => project.Tags)
+#if NET7_0_OR_GREATER
                   .WithMany()
+#else
+                  // EF Core 6 can't map a one-sided many-to-many, so its build gives Tag the other end.
+                  .WithMany(tag => tag.Projects)
+#endif
                   .UsingEntity<Dictionary<string, object>>(
                      "ProjectTags",
                      join => join.HasOne<Tag>().WithMany().HasForeignKey("TagId"),
@@ -62,6 +67,9 @@ public sealed class Project
 public sealed class Tag
 {
    public int Id { get; set; }
+#if !NET7_0_OR_GREATER
+   public List<Project> Projects { get; } = [];
+#endif
 }
 
 public sealed class Owner

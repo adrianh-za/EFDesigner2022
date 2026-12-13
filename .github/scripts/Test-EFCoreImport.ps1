@@ -84,7 +84,11 @@ function Test-GeneratedModel([string]$fixtureName, [string]$json, [string]$frame
     Write-Host "Verified $fixtureName$(if ($Variant) { " ($Variant)" }) on $framework with EF Core $efVersion."
 }
 
-function Assert-ImportFixture([string]$parser, [string]$framework, [string]$fixtureProject = 'EFCoreImport') {
+function Get-EF6Parser {
+    (Get-Item -LiteralPath (Join-Path $root 'src/Utilities/EF6Parser/bin/Release/net10.0/win-x64/publish/EF6Parser.exe')).FullName
+}
+
+function Assert-ImportFixture([string]$parser, [string]$framework, [string]$fixtureProject = 'EFCoreImport', [switch]$TwoSidedManyToMany) {
     $fixture = (Get-Item -LiteralPath (Join-Path $root "src/Testing/$fixtureProject/bin/Release/$framework/EFCoreImport.dll")).FullName
     $fixtureModel = Read-ImportedModel $parser $fixture 'EFCoreImport.ImportContext'
     $project = $fixtureModel.Classes | Where-Object Name -EQ 'Project'
@@ -94,15 +98,29 @@ function Assert-ImportFixture([string]$parser, [string]$framework, [string]$fixt
     $one = 1
     $optional = 2
 
-    $tags = $project.UnidirectionalAssociations | Where-Object TargetPropertyName -EQ 'Tags'
-    if ($tags.JoinTableName -ne 'ProjectTags' -or $tags.End1ColumnName -ne 'project_ref,project_edition' -or $tags.End2ColumnName -ne 'tag_ref' -or
-        $tags.SourceMultiplicity -ne $many -or $tags.TargetMultiplicity -ne $many -or
-        $project.BidirectionalAssociations.Count -ne 0 -or $tag.UnidirectionalAssociations.Count -ne 0 -or
-        $tag.BidirectionalAssociations.Count -ne 0) {
-        $associations = @($project, $tag) | ForEach-Object {
-            [pscustomobject]@{ Class = $_.Name; Unidirectional = $_.UnidirectionalAssociations; Bidirectional = $_.BidirectionalAssociations }
-        } | ConvertTo-Json -Depth 4
-        throw "$([IO.Path]::GetFileName($parser)) on ${framework}: the one-sided many-to-many mapping did not import as a single unidirectional association. $associations"
+    if ($TwoSidedManyToMany) {
+        # EF Core 6 can't map a one-sided many-to-many, so its fixture build gives Tag a Projects navigation.
+        $tags = $project.BidirectionalAssociations | Where-Object TargetPropertyName -EQ 'Tags'
+        if ($tags.JoinTableName -ne 'ProjectTags' -or $tags.End1ColumnName -ne 'project_ref,project_edition' -or $tags.End2ColumnName -ne 'tag_ref' -or
+            $tags.SourcePropertyName -ne 'Projects' -or $tags.SourceMultiplicity -ne $many -or $tags.TargetMultiplicity -ne $many -or
+            ($project.UnidirectionalAssociations | Where-Object TargetPropertyName -EQ 'Tags')) {
+            $associations = @($project, $tag) | ForEach-Object {
+                [pscustomobject]@{ Class = $_.Name; Unidirectional = $_.UnidirectionalAssociations; Bidirectional = $_.BidirectionalAssociations }
+            } | ConvertTo-Json -Depth 4
+            throw "$([IO.Path]::GetFileName($parser)) on ${framework}: the two-sided many-to-many mapping did not import as a bidirectional association with its join columns. $associations"
+        }
+    }
+    else {
+        $tags = $project.UnidirectionalAssociations | Where-Object TargetPropertyName -EQ 'Tags'
+        if ($tags.JoinTableName -ne 'ProjectTags' -or $tags.End1ColumnName -ne 'project_ref,project_edition' -or $tags.End2ColumnName -ne 'tag_ref' -or
+            $tags.SourceMultiplicity -ne $many -or $tags.TargetMultiplicity -ne $many -or
+            $project.BidirectionalAssociations.Count -ne 0 -or $tag.UnidirectionalAssociations.Count -ne 0 -or
+            $tag.BidirectionalAssociations.Count -ne 0) {
+            $associations = @($project, $tag) | ForEach-Object {
+                [pscustomobject]@{ Class = $_.Name; Unidirectional = $_.UnidirectionalAssociations; Bidirectional = $_.BidirectionalAssociations }
+            } | ConvertTo-Json -Depth 4
+            throw "$([IO.Path]::GetFileName($parser)) on ${framework}: the one-sided many-to-many mapping did not import as a single unidirectional association. $associations"
+        }
     }
 
     $ownerLink = $project.UnidirectionalAssociations | Where-Object TargetPropertyName -EQ 'Owner'
@@ -122,6 +140,43 @@ function Assert-ImportFixture([string]$parser, [string]$framework, [string]$fixt
     Write-Host "Verified $([IO.Path]::GetFileNameWithoutExtension($parser)) importing $framework relationships and nullable enums."
 }
 
+# An EF6 DbContext built for .NET Framework and for .NET, imported without a database or a configured connection string.
+# ImportContext's parameterless constructor names an unconfigured connection; StringOnlyContext has only the string one.
+function Assert-EF6Import([string]$framework, [string]$contextName) {
+    $parser = Get-EF6Parser
+    $fixture = (Get-Item -LiteralPath (Join-Path $root "src/Testing/EF6Import/bin/Release/$framework/EF6Import.dll")).FullName
+    $model = Read-ImportedModel $parser $fixture "EF6Import.$contextName"
+    $many = 0
+    $one = 1
+    $classes = @{}
+    $model.Classes | ForEach-Object { $classes[$_.Name] = $_ }
+
+    foreach ($name in 'Customer', 'Order', 'Product') {
+        if ($classes[$name].TableName -ne "${name}s") {
+            throw "EF6Parser on $framework ${contextName}: $name did not import with table ${name}s."
+        }
+    }
+
+    $orders = $classes['Customer'].BidirectionalAssociations | Where-Object TargetPropertyName -EQ 'Orders'
+    if ($orders.TargetClassName -ne 'Order' -or $orders.SourceMultiplicity -ne $one -or $orders.TargetMultiplicity -ne $many -or
+        $orders.SourcePropertyName -ne 'Customer') {
+        throw "EF6Parser on $framework ${contextName}: the Customer-Order one-to-many did not import. $($classes['Customer'].BidirectionalAssociations | ConvertTo-Json -Depth 3)"
+    }
+
+    $products = $classes['Order'].BidirectionalAssociations | Where-Object TargetPropertyName -EQ 'Products'
+    if ($products.TargetClassName -ne 'Product' -or $products.SourceMultiplicity -ne $many -or $products.TargetMultiplicity -ne $many -or
+        $products.SourcePropertyName -ne 'Orders') {
+        throw "EF6Parser on $framework ${contextName}: the Order-Product many-to-many did not import. $($classes['Order'].BidirectionalAssociations | ConvertTo-Json -Depth 3)"
+    }
+
+    $status = $classes['Order'].Properties | Where-Object Name -EQ 'Status'
+    $statusEnum = $model.Enumerations | Where-Object Name -EQ 'OrderStatus'
+    if ($status.Required -ne $false -or $status.TypeName -ne 'EF6Import.OrderStatus' -or ($statusEnum.Values.Name -join ',') -ne 'Placed,Shipped') {
+        throw "EF6Parser on $framework ${contextName}: the nullable enum property lost its nullability or enum definition."
+    }
+    Write-Host "Verified EF6Parser importing the $framework $contextName tables, relationships and nullable enums."
+}
+
 # A SQL Server class library built with default copy settings has its provider in its .deps.json but not in its
 # build output. The EF Core 6 and 8 parsers carry the provider; the EF Core 10 parser finds it in the NuGet packages.
 function Assert-SqlServerImport([string]$parser, [string]$framework) {
@@ -139,8 +194,14 @@ function Assert-SqlServerImport([string]$parser, [string]$framework) {
 
 try {
     $parser11 = Get-Parser 11 'net11.0'
-    $parser7 = Get-Parser 7 'net8.0'
-    $parser8 = Get-Parser 8 'net8.0'
+    foreach ($framework in 'net472', 'net10.0') {
+        Assert-EF6Import $framework 'ImportContext'
+        Assert-EF6Import $framework 'StringOnlyContext'
+    }
+    $parser6 = Get-Parser 6 'net10.0'
+    $parser7 = Get-Parser 7 'net10.0'
+    $parser8 = Get-Parser 8 'net10.0'
+    Assert-ImportFixture $parser6 'net6.0' 'EFCoreImport.Legacy' -TwoSidedManyToMany
     Assert-ImportFixture $parser7 'net7.0' 'EFCoreImport.Legacy'
     Assert-ImportFixture $parser8 'net8.0' 'EFCoreImport.Legacy'
     $parser9 = Get-Parser 9 'net10.0'
@@ -149,7 +210,7 @@ try {
     Assert-ImportFixture $parser9 'net9.0'
     Assert-ImportFixture $parser10 'net10.0'
     Assert-ImportFixture $parser11 'net11.0'
-    Assert-SqlServerImport (Get-Parser 6 'net8.0') 'net6.0'
+    Assert-SqlServerImport $parser6 'net6.0'
     Assert-SqlServerImport $parser8 'net8.0'
     Assert-SqlServerImport $parser10 'net10.0'
     $importJson = Join-Path $scratch 'EFCoreImport.ImportContext.json'
