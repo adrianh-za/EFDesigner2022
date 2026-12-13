@@ -49,5 +49,3 @@ Releases follow the VSIX version. When `master` carries a version that has no `v
 ## Acknowledgements
 
 Thanks to Michael Sawczyn for creating EFDesigner and Marin Bonacci for the fork this project builds on. [Original project](https://github.com/msawczyn/EFDesigner2022) · [Bonacci's fork](https://github.com/mbonacci/EFDesigner2022)
-
-Thanks also to JetBrains for providing development tools for the original project. [JetBrains](https://www.jetbrains.com/?from=EFDesigner)
