@@ -22,9 +22,9 @@ Dsl processor="DslDirectiveProcessor" requires="fileName='..\Dsl\DslDefinition.d
   string language = "en-US";
 
   // The fork's own extension identity. The package GUID (Dsl.PackageGuid) is unchanged.
-  string extensionId = "adrianh-za.EFDesigner2022";
+  string extensionId = "adrianh-za.EFDesignerPlus";
   string publisher = "adrianh-za";
-  string description = "Entity Framework visual editor for EF6, EF Core and beyond. Created by Michael Sawczyn; this fork is maintained by adrianh-za.";
+  string description = "Visual designer for EF Core and EF6 models in Visual Studio 2022 and 2026. Based on EFDesigner by Michael Sawczyn; maintained by adrianh-za.";
 #>
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
@@ -37,13 +37,13 @@ Dsl processor="DslDirectiveProcessor" requires="fileName='..\Dsl\DslDefinition.d
   </Metadata>
   <Installation InstalledByMsi="false" AllUsers="true">
     <!-- Visual Studio 2026 evaluates the lower bound for compatible 17.x extensions. -->
-    <InstallationTarget Version="[17.0,18.0)" Id="Microsoft.VisualStudio.Community">
+    <InstallationTarget Version="[17.0,)" Id="Microsoft.VisualStudio.Community">
       <ProductArchitecture>amd64</ProductArchitecture>
     </InstallationTarget>
-    <InstallationTarget Version="[17.0,18.0)" Id="Microsoft.VisualStudio.Pro">
+    <InstallationTarget Version="[17.0,)" Id="Microsoft.VisualStudio.Pro">
       <ProductArchitecture>amd64</ProductArchitecture>
     </InstallationTarget>
-    <InstallationTarget Version="[17.0,18.0)" Id="Microsoft.VisualStudio.Enterprise">
+    <InstallationTarget Version="[17.0,)" Id="Microsoft.VisualStudio.Enterprise">
       <ProductArchitecture>amd64</ProductArchitecture>
     </InstallationTarget>
   </Installation>

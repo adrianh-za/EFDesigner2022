@@ -1,6 +1,8 @@
-<h1>For Visual Studio 2022</h1>
+<h1>Entity Framework Visual Editor Plus</h1>
 
-This Visual Studio 2022 extension is the easiest way to add a consistently correct Entity Framework model to your project with support for EF6 and EFCore 2 through 8.
+<h3>For Visual Studio 2022 and 2026</h3>
+
+This Visual Studio 2022 and 2026 extension is the easiest way to add a consistently correct Entity Framework model to your project. It generates code for EF6 and EF Core 2 and later, and imports models from EF Core 6 through 11 and EF6 assemblies. EF6 is maintenance-only. It is a maintained fork of Michael Sawczyn's EFDesigner, published by adrianh-za at https://github.com/adrianh-za/EFDesignerPlus.
 
 It's an opinionated code generator, adding a new file type (.efmodel) that allows for fast, easy and, most importantly, **visual** design of persistent classes. 
 Inheritance, unidirectional and bidirectional associations are all supported. Enumerations are also included in the visual model, as is the ability to add text blocks to 

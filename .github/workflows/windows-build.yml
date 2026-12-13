@@ -46,7 +46,7 @@ jobs:
       - name: Build the Release VSIX
         shell: pwsh
         run: |
-          msbuild src/EFDesigner2022.sln /restore /p:RestorePackagesConfig=true /p:Configuration=Release '/p:Platform=Any CPU' /p:TransformOnBuild=false /p:DeployExtension=false /p:PostBuildEvent= /nologo /verbosity:minimal
+          msbuild src/EFDesignerPlus.sln /restore /p:RestorePackagesConfig=true /p:Configuration=Release '/p:Platform=Any CPU' /p:TransformOnBuild=false /p:DeployExtension=false /p:PostBuildEvent= /nologo /verbosity:minimal
 
       - name: Verify generated templates match their sources
         shell: pwsh

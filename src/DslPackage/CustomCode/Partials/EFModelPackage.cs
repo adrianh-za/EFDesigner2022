@@ -9,7 +9,7 @@ using Sawczyn.EFDesigner.EFModel.DslPackage;
 
 namespace Sawczyn.EFDesigner.EFModel
 {
-   [ProvideOptionPage(typeof(OptionsPage), "Entity Framework Visual Editor", "Visual Editor Options", 0, 0, true)]
+   [ProvideOptionPage(typeof(OptionsPage), "Entity Framework Visual Editor Plus", "Visual Editor Options", 0, 0, true)]
    internal sealed partial class EFModelPackage
    {
       public static EFModelPackage Instance

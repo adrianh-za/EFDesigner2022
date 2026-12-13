@@ -15,7 +15,7 @@
       <Parent guid="guidCmdSet" id="menuidContext" />
       <CommandFlag>AlwaysCreate</CommandFlag>
       <Strings>
-        <CanonicalName>Entity Framework Visual Editor Designer Context Menu</CanonicalName>
+        <CanonicalName>Entity Framework Visual Editor Plus Designer Context Menu</CanonicalName>
         <ButtonText>EFModel Context</ButtonText>
       </Strings>
     </Menu>
@@ -23,7 +23,7 @@
       <Parent guid="guidCmdSet" id="menuidExplorer" />
       <CommandFlag>AlwaysCreate</CommandFlag>
       <Strings>
-        <CanonicalName>Entity Framework Visual Editor Explorer Context Menu</CanonicalName>
+        <CanonicalName>Entity Framework Visual Editor Plus Explorer Context Menu</CanonicalName>
         <ButtonText>Entity Model Explorer</ButtonText>
       </Strings>
     </Menu>
