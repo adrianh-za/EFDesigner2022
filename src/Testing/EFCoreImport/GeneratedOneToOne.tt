@@ -78,6 +78,8 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
    var article = AddEntity("Article");
    var comment = AddEntity("ArticleComment");
    var attachment = AddEntity("ArticleAttachment");
+   var optionalComment = AddEntity("OptionalArticleComment");
+   var optionalAttachment = AddEntity("OptionalArticleAttachment");
    new BidirectionalAssociation(catalog, cover)
    {
       SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
@@ -138,6 +140,27 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
       TargetDeleteAction = DeleteAction.None
    };
 
+   new BidirectionalAssociation(optionalComment, article)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      SourcePropertyName = "OptionalComments",
+      TargetPropertyName = "Article",
+      SourceRole = EndpointRole.Dependent,
+      TargetRole = EndpointRole.Principal,
+      TargetDeleteAction = DeleteAction.Cascade
+   };
+   new BidirectionalAssociation(optionalAttachment, article)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      SourcePropertyName = "OptionalAttachments",
+      TargetPropertyName = "Article",
+      SourceRole = EndpointRole.Dependent,
+      TargetRole = EndpointRole.Principal,
+      TargetDeleteAction = DeleteAction.None
+   };
+
    var manager = new FixtureFileManager(Host, GenerationEnvironment, Host.ResolveParameterValue("", "", "OutputDirectory"));
    GenerateEFCore(manager, ModelRoot);
    manager.Process(true);
@@ -172,6 +195,11 @@ AssertManyToOne(typeof(CatalogDraft), nameof(CatalogDraft.Catalog), typeof(Catal
 AssertManyToOne(typeof(ArticleComment), nameof(ArticleComment.ParentArticle), typeof(Article), required: manyToOneEnforced,
                 manyToOneEnforced ? DeleteBehavior.Cascade : DeleteBehavior.ClientSetNull);
 AssertManyToOne(typeof(ArticleAttachment), nameof(ArticleAttachment.Article), typeof(Article), required: manyToOneEnforced,
+                manyToOneEnforced ? DeleteBehavior.NoAction : DeleteBehavior.ClientSetNull);
+
+AssertManyToOne(typeof(OptionalArticleComment), nameof(OptionalArticleComment.Article), typeof(Article), required: false,
+                manyToOneEnforced ? DeleteBehavior.Cascade : DeleteBehavior.ClientSetNull);
+AssertManyToOne(typeof(OptionalArticleAttachment), nameof(OptionalArticleAttachment.Article), typeof(Article), required: false,
                 manyToOneEnforced ? DeleteBehavior.NoAction : DeleteBehavior.ClientSetNull);
 
 db.Database.OpenConnection();

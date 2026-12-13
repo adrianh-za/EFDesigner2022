@@ -129,11 +129,11 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
       [DynamicData(nameof(CommittedModels))]
       public void ModelsFromEarlierVersionsKeepOptionalRelationships(string relativePath)
       {
-         // No committed model has the setting, so each one keeps the mappings it generated before.
+         // Committed models predate both settings and keep the mappings they generated before.
          ModelRoot model = LoadFile(Path.Combine(FindRepositoryRoot(), relativePath));
          Assert.IsFalse(model.EnforceRequiredRelationships, relativePath);
          Assert.IsFalse(model.EnforceRequiredManyToOneRelationships, relativePath);
-         StringAssert.DoesNotMatch(SaveToString(model), new System.Text.RegularExpressions.Regex("enforceRequiredRelationships"), relativePath);
+         StringAssert.DoesNotMatch(SaveToString(model), new System.Text.RegularExpressions.Regex(@"enforceRequired(?:ManyToOne)?Relationships"), relativePath);
       }
 
       [TestMethod]

@@ -599,7 +599,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                      break;
                }
 
-               if (!TryWriteRequiredManyToOne(association, segments))
+               if (!TryWriteManyToOneConfiguration(association, segments))
                {
                   WriteSourceDeleteBehavior(association, segments);
                   if (enforcedOneToOne)
@@ -1265,22 +1265,28 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
          }
 
          /// <summary>
-         /// Enforces a required many-to-one drawn from the dependent to the principal.
+         /// Applies the opted-in mapping for a many-to-one drawn from the dependent to the principal.
          /// </summary>
-         protected bool TryWriteRequiredManyToOne(BidirectionalAssociation association, List<string> segments)
+         protected bool TryWriteManyToOneConfiguration(BidirectionalAssociation association, List<string> segments)
          {
+            bool required = association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.One;
+
             if (association.SourceMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany
-             || association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One
+             || (!required && association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne)
              || association.Source?.ModelRoot?.EnforceRequiredManyToOneRelationships != true
              || association.SourceRole != EndpointRole.Dependent
              || association.TargetRole != EndpointRole.Principal)
                return false;
 
             WriteSourceDeleteBehavior(association, segments);
-            if (association.TargetDeleteAction == DeleteAction.Default)
-               segments.Add($"OnDelete({NoActionDeleteBehavior})");
+            if (required)
+            {
+               if (association.TargetDeleteAction == DeleteAction.Default)
+                  segments.Add($"OnDelete({NoActionDeleteBehavior})");
 
-            segments.Add("IsRequired()");
+               segments.Add("IsRequired()");
+            }
+
             return true;
          }
 

@@ -575,7 +575,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                      }
                      else
                      {
-                        TryWriteRequiredManyToOne(association, segments);
+                        TryWriteManyToOneConfiguration(association, segments);
                      }
 
                      break;

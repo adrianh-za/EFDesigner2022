@@ -105,12 +105,12 @@
             <DomainEnumerationMoniker Name="LineEndingStyle" />
           </Type>
         </DomainProperty>
-        <DomainProperty Id="7592474d-6217-455b-a1c7-7aea8e94a8ee" Description="Makes the foreign key non-nullable for one-to-one relationships with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with a dependent." Name="EnforceRequiredRelationships" DisplayName="Enforce Required Relationships" DefaultValue="false" Category="Code Generation">
+        <DomainProperty Id="7592474d-6217-455b-a1c7-7aea8e94a8ee" Description="Makes the foreign key non-nullable for one-to-one relationships with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with a dependent." Name="EnforceRequiredRelationships" DisplayName="Enforce Required One-to-One Relationships" DefaultValue="false" Category="Code Generation">
           <Type>
             <ExternalTypeMoniker Name="/System/Boolean" />
           </Type>
         </DomainProperty>
-        <DomainProperty Id="01a27155-9791-7bb5-b9d0-12249ae133e3" Description="Makes the foreign key non-nullable for bidirectional many-to-one relationships drawn from the many end with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with dependents. Existing models keep their mappings until you turn this on." Name="EnforceRequiredManyToOneRelationships" DisplayName="Enforce Required Many-to-One Relationships" DefaultValue="false" Category="Code Generation">
+        <DomainProperty Id="01a27155-9791-7bb5-b9d0-12249ae133e3" Description="Configures bidirectional many-to-one relationships drawn from the many end. With a required principal (1), it makes the foreign key non-nullable and makes the Default delete action block deletion of a principal with dependents. With an optional principal, it applies explicit delete actions without changing foreign-key requiredness. Existing models keep their mappings until you turn this on." Name="EnforceRequiredManyToOneRelationships" DisplayName="Enforce Required Many-to-One Relationships" DefaultValue="false" Category="Code Generation">
           <Type>
             <ExternalTypeMoniker Name="/System/Boolean" />
           </Type>

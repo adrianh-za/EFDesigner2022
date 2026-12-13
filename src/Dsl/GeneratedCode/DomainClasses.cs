@@ -1404,7 +1404,7 @@ namespace Sawczyn.EFDesigner.EFModel
 
 		/// <summary>
 		/// Gets or sets the value of EnforceRequiredManyToOneRelationships domain property.
-		/// Makes the foreign key non-nullable for bidirectional many-to-one relationships drawn from the many end with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with dependents. Existing models keep their mappings until you turn this on.
+		/// Configures bidirectional many-to-one relationships drawn from the many end. With a required principal (1), it makes the foreign key non-nullable and makes the Default delete action block deletion of a principal with dependents. With an optional principal, it applies explicit delete actions without changing foreign-key requiredness. Existing models keep their mappings until you turn this on.
 		/// </summary>
 		[DslDesign::DisplayNameResource("Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredManyToOneRelationships.DisplayName", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
 		[DslDesign::CategoryResource("Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredManyToOneRelationships.Category", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]

@@ -584,7 +584,7 @@
                      }
                      else
                      {
-                        TryWriteRequiredManyToOne(association, segments);
+                        TryWriteManyToOneConfiguration(association, segments);
                      }
 
                      break;

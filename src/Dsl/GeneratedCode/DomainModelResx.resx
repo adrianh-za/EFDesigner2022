@@ -306,7 +306,7 @@
     <comment>Description for DomainProperty &apos;EnforceRequiredRelationships&apos; on DomainClass &apos;ModelRoot&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredRelationships.DisplayName" xml:space="preserve">
-    <value>Enforce Required Relationships</value>
+    <value>Enforce Required One-to-One Relationships</value>
     <comment>DisplayName for DomainProperty &apos;EnforceRequiredRelationships&apos; on DomainClass &apos;ModelRoot&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredRelationships.Category" xml:space="preserve">
@@ -314,7 +314,7 @@
     <comment>Category for DomainProperty &apos;EnforceRequiredRelationships&apos; on DomainClass &apos;ModelRoot&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredManyToOneRelationships.Description" xml:space="preserve">
-    <value>Makes the foreign key non-nullable for bidirectional many-to-one relationships drawn from the many end with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with dependents. Existing models keep their mappings until you turn this on.</value>
+    <value>Configures bidirectional many-to-one relationships drawn from the many end. With a required principal (1), it makes the foreign key non-nullable and makes the Default delete action block deletion of a principal with dependents. With an optional principal, it applies explicit delete actions without changing foreign-key requiredness. Existing models keep their mappings until you turn this on.</value>
     <comment>Description for DomainProperty &apos;EnforceRequiredManyToOneRelationships&apos; on DomainClass &apos;ModelRoot&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredManyToOneRelationships.DisplayName" xml:space="preserve">

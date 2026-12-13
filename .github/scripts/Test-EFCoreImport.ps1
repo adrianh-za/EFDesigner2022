@@ -119,6 +119,8 @@ function Test-LegacyManyToOneGeneration {
             Assert-GeneratedManyToOne $context 'CatalogDraft' 'Catalog' 'Catalog' 'Drafts' $label $false ''
             Assert-GeneratedManyToOne $context 'ArticleComment' 'Article' 'ParentArticle' 'Comments' $label $enforced 'Cascade'
             Assert-GeneratedManyToOne $context 'ArticleAttachment' 'Article' 'Article' 'Attachments' $label $enforced $nonCascade
+            Assert-GeneratedManyToOne $context 'OptionalArticleComment' 'Article' 'Article' 'OptionalComments' $label $false 'Cascade'
+            Assert-GeneratedManyToOne $context 'OptionalArticleAttachment' 'Article' 'Article' 'OptionalAttachments' $label $false $nonCascade
             Write-Host "Verified generated many-to-one mappings on $label."
         }
     }
