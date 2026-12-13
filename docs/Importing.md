@@ -100,7 +100,8 @@ If the designer runs into any roadblocks, you'll see an error message and the im
 The designer can handle assemblies that contain:
 
  - an EF6 `DbContext`, built for .NET Framework or for .NET. The context needs a constructor that takes one string
-   (a connection string or name). The model is read without connecting to a database.
+   (a connection string or name). The model is read without connecting to a database. EF6 support is in maintenance
+   mode and kept for backward compatibility; new features target EF Core.
  - an EF Core 6, 7, 8, 9, 10 or 11 `DbContext`.
 
 Assemblies built on EF Core 5 or earlier can't be imported. Code generation still supports those versions, and you can

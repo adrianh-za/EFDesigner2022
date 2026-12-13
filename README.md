@@ -11,6 +11,7 @@ Design Entity Framework models visually in Visual Studio. EFDesigner saves diagr
 
 - **Visual Studio** — Visual Studio 2022 and Visual Studio 2026 on Windows x64. CI builds and tests with Visual Studio 2026.
 - **Model import** — Import entities from C# source or `DbContext` models from compiled EF6 and EF Core 6 through 11 assemblies. Code generation still supports EF Core 2, 3 and 5.
+- **EF6** — EF6 is in maintenance mode. It stays only for backward compatibility with existing models: EF6 code generation and import keep working and get bug fixes, but new features and ongoing development target EF Core only.
 
 ## Install from this fork
 
