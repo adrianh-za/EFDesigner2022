@@ -1,7 +1,7 @@
 # Entity Framework Visual Editor Plus
 
-[![Windows Build](https://github.com/adrianh-za/EntityFrameworkVisualEditorPlus/actions/workflows/windows-build.yml/badge.svg?branch=master&event=push)](https://github.com/adrianh-za/EntityFrameworkVisualEditorPlus/actions/workflows/windows-build.yml)
-[![Windows Tests](https://github.com/adrianh-za/EntityFrameworkVisualEditorPlus/actions/workflows/windows-tests.yml/badge.svg?branch=master&event=push)](https://github.com/adrianh-za/EntityFrameworkVisualEditorPlus/actions/workflows/windows-tests.yml)
+[![Windows Build](https://github.com/adrianh-za/EFDesignerPlus/actions/workflows/windows-build.yml/badge.svg?branch=master&event=push)](https://github.com/adrianh-za/EFDesignerPlus/actions/workflows/windows-build.yml)
+[![Windows Tests](https://github.com/adrianh-za/EFDesignerPlus/actions/workflows/windows-tests.yml/badge.svg?branch=master&event=push)](https://github.com/adrianh-za/EFDesignerPlus/actions/workflows/windows-tests.yml)
 
 Design Entity Framework models visually in Visual Studio 2022 and 2026. Entity Framework Visual Editor Plus is a maintained fork of Michael Sawczyn's EFDesigner. It saves diagrams as `.efmodel` files and uses customizable T4 templates to generate a code-first `DbContext` and C# entity classes for EF6 and EF Core. Add custom code in separate partial class files to keep it across regenerations.
 
@@ -20,14 +20,14 @@ Design Entity Framework models visually in Visual Studio 2022 and 2026. Entity F
 > - Michael Sawczyn's original EFDesigner
 > - any earlier build of this fork (4.2.9.x or older, listed as "Entity Framework Visual Editor")
 
-1. Open the [latest release](https://github.com/adrianh-za/EntityFrameworkVisualEditorPlus/releases/latest) and download `EntityFrameworkVisualEditorPlus-<version>.vsix` under **Assets**. Each release also has a `.sha256` checksum file.
+1. Open the [latest release](https://github.com/adrianh-za/EFDesignerPlus/releases/latest) and download `EFDesignerPlus-<version>.vsix` under **Assets**. Each release also has a `.sha256` checksum file.
 2. Close Visual Studio and run the downloaded VSIX.
 
-Earlier versions and their notes are on the [releases page](https://github.com/adrianh-za/EntityFrameworkVisualEditorPlus/releases). To try changes merged since the last release, download the `efdesigner-windows-x64-vsix` artifact from the latest successful [Windows Build on `master`](https://github.com/adrianh-za/EntityFrameworkVisualEditorPlus/actions/workflows/windows-build.yml?query=branch%3Amaster+event%3Apush) (requires a GitHub sign-in).
+Earlier versions and their notes are on the [releases page](https://github.com/adrianh-za/EFDesignerPlus/releases). To try changes merged since the last release, download the `efdesigner-windows-x64-vsix` artifact from the latest successful [Windows Build on `master`](https://github.com/adrianh-za/EFDesignerPlus/actions/workflows/windows-build.yml?query=branch%3Amaster+event%3Apush) (requires a GitHub sign-in).
 
 ## Releases
 
-Releases follow the VSIX version. When `master` carries a version that has no `v<version>` tag yet, the [Release workflow](.github/workflows/release.yml) builds the VSIX, runs the Windows tests, and publishes a GitHub release with the VSIX, its checksum, and that version's [changelog](changelog.txt) entry. To publish a new release, bump the version in every place it is stamped ([PR #9](https://github.com/adrianh-za/EntityFrameworkVisualEditorPlus/pull/9) shows the full set), add the changelog entry, and merge to `master`. The workflow stops if the VSIX manifest, `DslDefinition.dsl` and the two designer assembly versions disagree. Changes merged without a version bump ship in the next release.
+Releases follow the VSIX version. When `master` carries a version that has no `v<version>` tag yet, the [Release workflow](.github/workflows/release.yml) builds the VSIX, runs the Windows tests, and publishes a GitHub release with the VSIX, its checksum, and that version's [changelog](changelog.txt) entry. To publish a new release, bump the version in every place it is stamped ([PR #9](https://github.com/adrianh-za/EFDesignerPlus/pull/9) shows the full set), add the changelog entry, and merge to `master`. The workflow stops if the VSIX manifest, `DslDefinition.dsl` and the two designer assembly versions disagree. Changes merged without a version bump ship in the next release.
 
 ## Documentation
 
@@ -38,7 +38,7 @@ Releases follow the VSIX version. When `master` carries a version that has no `v
 
 ## Release highlights
 
-**5.0.0.0** renames the extension to Entity Framework Visual Editor Plus, with a new VSIX ID (`adrianh-za.EntityFrameworkVisualEditorPlus`) and a new repository name. Uninstall the 4.2.9.x extension before installing it. Generated files now credit this fork, and existing models open and upgrade as before.
+**5.0.0.0** renames the extension to Entity Framework Visual Editor Plus, with a new VSIX ID (`adrianh-za.EFDesignerPlus`) and a new repository name. Uninstall the 4.2.9.x extension before installing it. Generated files now credit this fork, and existing models open and upgrade as before.
 
 **4.2.9.4** removes the EF Core 5 assembly importer, moves the EF6 and EF Core 6 to 8 importers onto .NET 10, fixes EF6 import of contexts without a configured connection, and clears every known vulnerable package from the importers.
 

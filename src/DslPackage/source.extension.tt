@@ -22,7 +22,7 @@ Dsl processor="DslDirectiveProcessor" requires="fileName='..\Dsl\DslDefinition.d
   string language = "en-US";
 
   // The fork's own extension identity. The package GUID (Dsl.PackageGuid) is unchanged.
-  string extensionId = "adrianh-za.EntityFrameworkVisualEditorPlus";
+  string extensionId = "adrianh-za.EFDesignerPlus";
   string publisher = "adrianh-za";
   string description = "Visual designer for EF Core and EF6 models in Visual Studio 2022 and 2026. Based on EFDesigner by Michael Sawczyn; maintained by adrianh-za.";
 #>

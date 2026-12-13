@@ -112,7 +112,7 @@ jobs:
       - name: Prepare the VSIX, checksum and release notes
         shell: pwsh
         run: |
-          $vsix = "EntityFrameworkVisualEditorPlus-$env:VERSION.vsix"
+          $vsix = "EFDesignerPlus-$env:VERSION.vsix"
           Move-Item -LiteralPath artifact/Sawczyn.EFDesigner.EFModel.DslPackage.vsix -Destination $vsix
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $vsix).Hash.ToLowerInvariant()
           "$hash  $vsix" | Set-Content -LiteralPath "$vsix.sha256" -NoNewline

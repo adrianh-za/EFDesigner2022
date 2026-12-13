@@ -1,7 +1,7 @@
 5.0.0.0
    - Renamed the extension to Entity Framework Visual Editor Plus, so it can be told apart from Michael Sawczyn's original "Entity Framework Visual Editor". The name changes in Extensions > Manage Extensions, Add New Item, Tools > Options and the Output pane.
-   - New VSIX ID adrianh-za.EntityFrameworkVisualEditorPlus. Visual Studio treats it as a new extension, so uninstall the 4.2.9.x extension (ID adrianh-za.EFDesigner2022) before installing this version.
-   - The repository is now github.com/adrianh-za/EntityFrameworkVisualEditorPlus, and release assets are named EntityFrameworkVisualEditorPlus-<version>.vsix.
+   - New VSIX ID adrianh-za.EFDesignerPlus. Visual Studio treats it as a new extension, so uninstall the 4.2.9.x extension (ID adrianh-za.EFDesigner2022) before installing this version.
+   - The repository is now github.com/adrianh-za/EFDesignerPlus, and release assets are named EFDesignerPlus-<version>.vsix.
    - The header of files generated from new models links to this fork and credits Michael Sawczyn's EFDesigner. Existing models keep their current header until their .tt file is recreated.
    - Version 5.0 starts this fork's own version line. Existing models open and upgrade as before.
 
