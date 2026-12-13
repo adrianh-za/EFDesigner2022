@@ -74,6 +74,10 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
    var cover = AddEntity("CatalogCover");
    var sleeve = AddEntity("CatalogSleeve");
    var review = AddEntity("CatalogReview");
+   var draft = AddEntity("CatalogDraft");
+   var article = AddEntity("Article");
+   var comment = AddEntity("ArticleComment");
+   var attachment = AddEntity("ArticleAttachment");
    new BidirectionalAssociation(catalog, cover)
    {
       SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
@@ -104,6 +108,35 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
       TargetRole = EndpointRole.Principal,
       TargetFKColumnName = "review_catalog,review_edition"
    };
+   new BidirectionalAssociation(draft, catalog)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      SourcePropertyName = "Drafts",
+      TargetPropertyName = "Catalog",
+      SourceRole = EndpointRole.Dependent,
+      TargetRole = EndpointRole.Principal
+   };
+   new BidirectionalAssociation(comment, article)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      SourcePropertyName = "Comments",
+      TargetPropertyName = "Article",
+      SourceRole = EndpointRole.Dependent,
+      TargetRole = EndpointRole.Principal,
+      TargetDeleteAction = DeleteAction.Cascade
+   };
+   new BidirectionalAssociation(attachment, article)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      SourcePropertyName = "Attachments",
+      TargetPropertyName = "Article",
+      SourceRole = EndpointRole.Dependent,
+      TargetRole = EndpointRole.Principal,
+      TargetDeleteAction = DeleteAction.None
+   };
 
    var manager = new FixtureFileManager(Host, GenerationEnvironment, Host.ResolveParameterValue("", "", "OutputDirectory"));
    GenerateEFCore(manager, ModelRoot);
@@ -130,6 +163,13 @@ AssertOneToOne(typeof(Device), nameof(Device.Config), typeof(DeviceConfig), requ
 AssertForeignKeyColumns(typeof(CatalogCover), "catalog_ref", "edition_ref");
 AssertForeignKeyColumns(typeof(CatalogSleeve), "sleeve_catalog", "sleeve_edition");
 AssertForeignKeyColumns(typeof(CatalogReview), "review_catalog", "review_edition");
+AssertManyToOne(typeof(CatalogReview), nameof(CatalogReview.Catalog), typeof(Catalog), required: enforced,
+                enforced ? DeleteBehavior.NoAction : DeleteBehavior.ClientSetNull);
+AssertManyToOne(typeof(CatalogDraft), nameof(CatalogDraft.Catalog), typeof(Catalog), required: false, DeleteBehavior.ClientSetNull);
+AssertManyToOne(typeof(ArticleComment), nameof(ArticleComment.Article), typeof(Article), required: enforced,
+                enforced ? DeleteBehavior.Cascade : DeleteBehavior.ClientSetNull);
+AssertManyToOne(typeof(ArticleAttachment), nameof(ArticleAttachment.Article), typeof(Article), required: enforced,
+                enforced ? DeleteBehavior.NoAction : DeleteBehavior.ClientSetNull);
 
 db.Database.OpenConnection();
 db.Database.EnsureCreated();
@@ -162,7 +202,7 @@ db.SaveChanges();
 if (db.Set<AccountSettings>().Any())
    throw new InvalidOperationException("Deleting an Account did not cascade to its AccountSettings.");
 
-Console.WriteLine($"Generated EF Core one-to-one mappings ({(enforced ? "required relationships enforced" : "legacy")}) put the foreign key on the dependent type, with the expected requiredness, delete behavior and column names.");
+Console.WriteLine($"Generated EF Core one-to-one and many-to-one mappings ({(enforced ? "required relationships enforced" : "legacy")}) put the foreign key on the dependent type, with the expected requiredness, delete behavior and column names.");
 
 void AssertOneToOne(Type principal, string navigationName, Type dependent, bool required, DeleteBehavior deleteBehavior)
 {
@@ -175,6 +215,19 @@ void AssertOneToOne(Type principal, string navigationName, Type dependent, bool 
       throw new InvalidOperationException($"{principal.Name}.{navigationName}: the foreign key on {dependent.Name} should be {(required ? "required and not nullable" : "optional and nullable")}.");
    if (foreignKey.DeleteBehavior != deleteBehavior)
       throw new InvalidOperationException($"{principal.Name}.{navigationName}: the delete behavior is {foreignKey.DeleteBehavior}, not {deleteBehavior}.");
+}
+
+void AssertManyToOne(Type dependent, string navigationName, Type principal, bool required, DeleteBehavior deleteBehavior)
+{
+   var navigation = db.Model.FindEntityType(dependent)!.FindNavigation(navigationName)
+                    ?? throw new InvalidOperationException($"{dependent.Name}.{navigationName} is not mapped.");
+   var foreignKey = navigation.ForeignKey;
+   if (foreignKey.IsUnique || !navigation.IsOnDependent || foreignKey.PrincipalEntityType.ClrType != principal)
+      throw new InvalidOperationException($"{dependent.Name}.{navigationName} should be a many-to-one association to {principal.Name}.");
+   if (foreignKey.IsRequired != required || foreignKey.Properties.Any(p => p.IsNullable) == required)
+      throw new InvalidOperationException($"{dependent.Name}.{navigationName}: the foreign key should be {(required ? "required and not nullable" : "optional and nullable")}.");
+   if (foreignKey.DeleteBehavior != deleteBehavior)
+      throw new InvalidOperationException($"{dependent.Name}.{navigationName}: the delete behavior is {foreignKey.DeleteBehavior}, not {deleteBehavior}.");
 }
 
 void AssertForeignKeyColumns(Type dependent, params string[] columns)

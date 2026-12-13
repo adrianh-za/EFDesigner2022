@@ -16,7 +16,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
    {
       #region Template
 
-      // EFDesigner v5.0.0.0
+      // EFDesigner v5.0.0.1
       // Copyright (c) 2017-2023 Michael Sawczyn
       // https://github.com/msawczyn/EFDesigner
 
@@ -599,15 +599,18 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                      break;
                }
 
-               WriteSourceDeleteBehavior(association, segments);
-               if (enforcedOneToOne)
-                  WriteRequiredOneToOneDeleteBehavior(association, true, segments);
+               if (!TryWriteRequiredManyToOne(association, segments))
+               {
+                  WriteSourceDeleteBehavior(association, segments);
+                  if (enforcedOneToOne)
+                     WriteRequiredOneToOneDeleteBehavior(association, true, segments);
 
-               if (required
-                && (enforcedOneToOne
-                 || (association.SourceMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One)
-                 || (association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One)))
-                  segments.Add("IsRequired()");
+                  if (required
+                   && (enforcedOneToOne
+                    || (association.SourceMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One)
+                    || (association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One)))
+                     segments.Add("IsRequired()");
+               }
 
                Output(segments);
             }
@@ -1248,8 +1251,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                                                        : "DeleteBehavior.NoAction";
 
          /// <summary>
-         /// True if the dependent of a one-to-one must have a principal, so its foreign key is required.
-         /// Models from earlier versions keep their optional foreign keys until EnforceRequiredRelationships is turned on.
+         /// True if EnforceRequiredRelationships is enabled and the dependent must have a principal.
          /// </summary>
          protected static bool IsPrincipalRequired(Association association)
          {
@@ -1260,6 +1262,24 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                                                                       ? association.SourceMultiplicity
                                                                       : association.TargetMultiplicity;
             return association.Dependent != null && principalEnd == Sawczyn.EFDesigner.EFModel.Multiplicity.One;
+         }
+
+         /// <summary>
+         /// Enforces a required many-to-one drawn from the dependent to the principal.
+         /// </summary>
+         protected bool TryWriteRequiredManyToOne(BidirectionalAssociation association, List<string> segments)
+         {
+            if (association.SourceMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany
+             || association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One
+             || !IsPrincipalRequired(association))
+               return false;
+
+            WriteSourceDeleteBehavior(association, segments);
+            if (association.TargetDeleteAction == DeleteAction.Default)
+               segments.Add($"OnDelete({NoActionDeleteBehavior})");
+
+            segments.Add("IsRequired()");
+            return true;
          }
 
          /// <summary>

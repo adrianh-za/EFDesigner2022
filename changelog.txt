@@ -1,3 +1,6 @@
+5.0.0.1
+   - With Enforce Required Relationships enabled, a bidirectional many-to-one drawn from the many end now generates a required foreign key and respects the configured delete action. The Default action blocks deleting a principal that still has dependents (Restrict on EF Core 2, NoAction on EF Core 3 and later). Models with the setting off retain their previous mappings.
+
 5.0.0.0
    - Renamed the extension to Entity Framework Visual Editor Plus, so it can be told apart from Michael Sawczyn's original "Entity Framework Visual Editor". The name changes in Extensions > Manage Extensions, Add New Item, Tools > Options and the Output pane.
    - New VSIX ID adrianh-za.EFDesignerPlus. Visual Studio treats it as a new extension, so uninstall the 4.2.9.x extension (ID adrianh-za.EFDesigner2022) before installing this version.

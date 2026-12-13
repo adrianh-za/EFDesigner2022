@@ -302,7 +302,7 @@
     <comment>Category for DomainProperty &apos;GeneratedFileLineEndings&apos; on DomainClass &apos;ModelRoot&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredRelationships.Description" xml:space="preserve">
-    <value>If true, a one-to-one association whose principal end is required (1) generates a required, non-nullable foreign key. With the delete action left at Default, deleting the principal is blocked (NoAction) rather than cascaded. New models turn this on. Models from earlier versions keep their existing mappings until it is turned on, which needs a migration.</value>
+    <value>With this setting on, one-to-one associations and bidirectional many-to-ones drawn from the many end generate a non-nullable foreign key when the principal is required (1). The Default delete action blocks deletion of a principal with dependents. New models turn this on. Changing an existing mapping may require a migration.</value>
     <comment>Description for DomainProperty &apos;EnforceRequiredRelationships&apos; on DomainClass &apos;ModelRoot&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredRelationships.DisplayName" xml:space="preserve">

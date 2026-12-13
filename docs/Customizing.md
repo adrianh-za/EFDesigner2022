@@ -111,17 +111,17 @@ without regard to case. For example, the blank end for a `Team` class with a `te
 
 ### Required Relationships
 
-The model's **Enforce Required Relationships** property controls one-to-one associations whose principal end
-is required (multiplicity 1), including bidirectional one-to-ones on EF Core 2 and 3. When the setting is on,
-the dependent gets a non-nullable foreign key and must have a principal. If the association’s delete action
+The model's **Enforce Required Relationships** property covers associations with a required principal
+(multiplicity 1) in two cases. It covers one-to-one associations and bidirectional many-to-ones drawn
+from the many end towards the principal. When the setting is on, the dependent gets a non-nullable
+foreign key and must have a principal. If the association’s delete action
 is Default, deleting a principal that still has a dependent is blocked. EF Core 2 uses `DeleteBehavior.Restrict`.
 EF Core 3 and later use `DeleteBehavior.NoAction`. Set the delete action to Cascade to delete the dependent
 with its principal.
 
-New models turn the property on. Models saved by earlier versions of the designer don't have it, so they load
-with it off and keep generating the mappings they always have: an optional foreign key, and EF Core's default
-delete behavior for an optional relationship. Turning it on for an existing model changes the schema, so plan
-the migration first:
+New models turn the property on. Models saved before the setting was introduced load with it off and keep
+their existing mappings. Before applying a migration that makes a foreign key required, check the changes
+below. This also applies to affected many-to-ones in models that already had the setting on before 5.0.0.1.
 
 - The foreign key columns become `NOT NULL`. The migration fails if any rows hold `NULL` in them; give those
   rows a principal or remove them first.
