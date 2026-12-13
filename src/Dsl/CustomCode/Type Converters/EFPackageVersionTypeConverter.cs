@@ -79,7 +79,16 @@ namespace Sawczyn.EFDesigner.EFModel
          if (modelRoot == null)
             return null;
 
-         string[] values = NuGetHelper.EFPackageVersions[modelRoot.EntityFrameworkVersion].ToArray();
+         const string latest = "Latest";
+         const string latestSuffix = "." + latest;
+         string[] values = NuGetHelper.EFPackageVersions[modelRoot.EntityFrameworkVersion]
+                                      .Where(version => version == latest || version.EndsWith(latestSuffix, StringComparison.Ordinal))
+                                      .OrderByDescending(version => version == latest)
+                                      .ThenByDescending(version => Version.TryParse(version.Replace(latestSuffix, string.Empty), out Version number) ? number : null)
+                                      .Append(modelRoot.EntityFrameworkPackageVersion)
+                                      .Where(version => !string.IsNullOrWhiteSpace(version))
+                                      .Distinct(StringComparer.Ordinal)
+                                      .ToArray();
 
          return new StandardValuesCollection(values);
       }

@@ -1,11 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 
 using EnvDTE;
 
 using Microsoft.VisualStudio.Modeling;
 using Microsoft.VisualStudio.Shell;
+
+using Sawczyn.EFDesigner.EFModel.Extensions;
 
 namespace Sawczyn.EFDesigner.EFModel
 {
@@ -26,7 +29,7 @@ namespace Sawczyn.EFDesigner.EFModel
                ProjectItem item = projectItems.Item(index);
                System.Diagnostics.Debug.WriteLine(item.Name);
 
-               if (item.Kind == Constants.vsProjectItemKindPhysicalFolder)
+               if (string.Equals(item.Kind, Constants.vsProjectItemKindPhysicalFolder, StringComparison.OrdinalIgnoreCase))
                {
                   string path = root.Length > 0
                                    ? $"{root}\\{item.Name}"
@@ -42,6 +45,29 @@ namespace Sawczyn.EFDesigner.EFModel
          return result;
       }
 
+      /// <inheritdoc />
+      public override object ConvertTo(ITypeDescriptorContext context, CultureInfo culture, object value, Type destinationType)
+      {
+         if (destinationType != typeof(string) || !string.Empty.Equals(value))
+            return base.ConvertTo(context, culture, value, destinationType);
+
+         string directory = null;
+         switch (context?.Instance)
+         {
+            case ModelClass modelClass:
+               directory = modelClass.DefaultOutputDirectory;
+               break;
+            case ModelEnum modelEnum:
+               directory = modelEnum.DefaultOutputDirectory;
+               break;
+            case OutputLocations locations when context.PropertyDescriptor?.Name != nameof(OutputLocations.DbContext):
+               directory = locations.DbContext;
+               break;
+         }
+
+         return string.IsNullOrWhiteSpace(directory) ? "Default" : $"Default ({directory})";
+      }
+
       /// <summary>Returns a collection of standard values for the data type this type converter is designed for when provided with a format context.</summary>
       /// <param name="context">
       ///    An <see cref="T:System.ComponentModel.ITypeDescriptorContext" /> that provides a format context that can be used to extract additional information about the environment from which this converter is invoked. This parameter or properties of this parameter can be
@@ -54,19 +80,18 @@ namespace Sawczyn.EFDesigner.EFModel
       public override StandardValuesCollection GetStandardValues(ITypeDescriptorContext context)
       {
          ThreadHelper.ThrowIfNotOnUIThread();
-         Store store = GetStore(context.Instance);
+         Store store = GetStore(context?.Instance);
          DTE dte = store?.GetService(typeof( DTE )) as DTE;
-         Array projects = dte?.ActiveSolutionProjects as Array;
+         string modelFileName = store?.ModelRoot()?.GetFileName();
+         Project project = string.IsNullOrWhiteSpace(modelFileName)
+                              ? null
+                              : dte?.Solution?.FindProjectItem(modelFileName)?.ContainingProject;
 
-         if (projects?.GetValue(0) is Project currentProject)
-         {
-            List<string> result = new List<string> { string.Empty };
-            result.AddRange(GetProjectDirectories(currentProject.ProjectItems, ""));
+         List<string> result = new List<string> { string.Empty };
+         if (project != null)
+            result.AddRange(GetProjectDirectories(project.ProjectItems, ""));
 
-            return new StandardValuesCollection(result);
-         }
-
-         return base.GetStandardValues(context);
+         return new StandardValuesCollection(result);
       }
 
       /// <summary>

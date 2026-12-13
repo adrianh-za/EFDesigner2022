@@ -14,10 +14,11 @@ Design Entity Framework models visually in Visual Studio. EFDesigner saves diagr
 
 ## Install from this fork
 
+> [!WARNING]
+> This fork installs as a separate extension from Michael Sawczyn's original. If the original, or a fork build from before 4.2.9.1, is installed, uninstall it first under **Extensions > Manage Extensions**, because both register the same `.efmodel` designer.
+
 1. Open the [latest release](https://github.com/adrianh-za/EFDesigner2022/releases/latest) and download `EFDesigner-<version>.vsix` under **Assets**. Each release also has a `.sha256` checksum file.
 2. Close Visual Studio and run the downloaded VSIX.
-
-This fork installs as a separate extension from Michael Sawczyn's original. If the original, or a fork build from before 4.2.9.1, is installed, uninstall it first under **Extensions > Manage Extensions**, because both register the same `.efmodel` designer.
 
 Earlier versions and their notes are on the [releases page](https://github.com/adrianh-za/EFDesigner2022/releases). To try changes merged since the last release, download the `efdesigner-windows-x64-vsix` artifact from the latest successful [Windows Build on `master`](https://github.com/adrianh-za/EFDesigner2022/actions/workflows/windows-build.yml?query=branch%3Amaster+event%3Apush) (requires a GitHub sign-in).
 
@@ -33,6 +34,8 @@ Releases follow the VSIX version. When `master` carries a version that has no `v
 - [Designer documentation](https://msawczyn.github.io/EFDesigner/)
 
 ## Release highlights
+
+**4.2.9.3** fixes installation-time registration for code generation, updates toolbox compatibility with older installs, and makes the EF version and output directory pickers easier to use.
 
 **4.2.9.2** moves the EF Core 5 to 8 importers onto the shared parser, keeps EF Core's column name for the blank end of a one-sided many-to-many join, escapes string and char defaults, and picks the database provider's UTC timestamp function. **4.2.9.1** adds per-end delete actions for implicit EF Core many-to-many joins and a per-model choice of CRLF or LF for generated C# files. The 4.2.9 series adds EF Core 9, 10 and 11 assembly importers and improves relationship metadata import. See [the changelog](changelog.txt) for detailed release history.
 

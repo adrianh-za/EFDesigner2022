@@ -1,3 +1,10 @@
+4.2.9.3
+   - Fixed T4 code generation after installation. Visual Studio now loads the EFModel directive processor from the installed extension folder.
+   - Added a binding redirect so toolbox items that reference an older EFDesigner assembly can load the installed designer.
+   - Shortened the Entity Framework Package Version dropdown to version lines in descending numeric order. A saved exact version remains available.
+   - The Output Directory dropdown now lists folders in the model project and offers a labelled default that restores the model setting.
+   - Highlighted the uninstall instruction for older extensions in the README.
+
 4.2.9.2
    - The EF Core 5, 6, 7 and 8 importers now share the EF Core 9-11 parser, so they get its relationship, nullable enum and context selection fixes. The importer tries the parser that matches the EF assembly next to the input first.
    - The importer uses the application's IDesignTimeDbContextFactory when it has one, and warns when it falls back to the InMemory provider, which can't supply table and column names.
