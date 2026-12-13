@@ -409,6 +409,23 @@ namespace Sawczyn.EFDesigner.EFModel
 	            }
 	         }
 	      }
+	      // EnforceRequiredManyToOneRelationships
+	      if (!serializationContext.Result.Failed)
+	      {
+	         string attribEnforceRequiredManyToOneRelationships = EFModelSerializationHelper.Instance.ReadAttribute(serializationContext, element, reader, "enforceRequiredManyToOneRelationships");
+	         if (attribEnforceRequiredManyToOneRelationships != null)
+	         {
+	            global::System.Boolean valueOfEnforceRequiredManyToOneRelationships;
+	            if (DslModeling::SerializationUtilities.TryGetValue<global::System.Boolean>(serializationContext, attribEnforceRequiredManyToOneRelationships, out valueOfEnforceRequiredManyToOneRelationships))
+	            {
+	               instanceOfModelRoot.EnforceRequiredManyToOneRelationships = valueOfEnforceRequiredManyToOneRelationships;
+	            }
+	            else
+	            {   // Invalid property value, ignored.
+	               EFModelSerializationBehaviorSerializationMessages.IgnoredPropertyValue(serializationContext, reader, "enforceRequiredManyToOneRelationships", typeof(global::System.Boolean), attribEnforceRequiredManyToOneRelationships);
+	            }
+	         }
+	      }
 	      // EntityFrameworkVersion
 	      if (!serializationContext.Result.Failed)
 	      {
@@ -1939,6 +1956,19 @@ namespace Sawczyn.EFDesigner.EFModel
 	            if (serializationContext.WriteOptionalPropertiesWithDefaultValue || string.CompareOrdinal(serializedPropValue, "false") != 0)
 	            {   // No need to write the value out if it's the same as default value.
 	               EFModelSerializationHelper.Instance.WriteAttributeString(serializationContext, element, writer, "enforceRequiredRelationships", serializedPropValue);
+	            }
+	         }
+	      }
+	      // EnforceRequiredManyToOneRelationships
+	      if (!serializationContext.Result.Failed)
+	      {
+	         global::System.Boolean propValue = instanceOfModelRoot.EnforceRequiredManyToOneRelationships;
+	         string serializedPropValue = DslModeling::SerializationUtilities.GetString<global::System.Boolean>(serializationContext, propValue);
+	         if (!serializationContext.Result.Failed)
+	         {
+	            if (serializationContext.WriteOptionalPropertiesWithDefaultValue || string.CompareOrdinal(serializedPropValue, "false") != 0)
+	            {   // No need to write the value out if it's the same as default value.
+	               EFModelSerializationHelper.Instance.WriteAttributeString(serializationContext, element, writer, "enforceRequiredManyToOneRelationships", serializedPropValue);
 	            }
 	         }
 	      }

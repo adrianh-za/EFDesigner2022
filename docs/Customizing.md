@@ -111,17 +111,19 @@ without regard to case. For example, the blank end for a `Team` class with a `te
 
 ### Required Relationships
 
-The model's **Enforce Required Relationships** property covers associations with a required principal
-(multiplicity 1) in two cases. It covers one-to-one associations and bidirectional many-to-ones drawn
-from the many end towards the principal. When the setting is on, the dependent gets a non-nullable
-foreign key and must have a principal. If the association’s delete action
-is Default, deleting a principal that still has a dependent is blocked. EF Core 2 uses `DeleteBehavior.Restrict`.
-EF Core 3 and later use `DeleteBehavior.NoAction`. Set the delete action to Cascade to delete the dependent
-with its principal.
+**Enforce Required Relationships** applies to one-to-one associations with a required principal
+(multiplicity 1). **Enforce Required Many-to-One Relationships** applies to bidirectional many-to-one
+associations drawn from the many end with a required principal. Each setting makes the foreign key
+non-nullable for the relationships it covers.
 
-New models turn the property on. Models saved before the setting was introduced load with it off and keep
-their existing mappings. Before applying a migration that makes a foreign key required, check the changes
-below. This also applies to affected many-to-ones in models that already had the setting on before 5.0.0.1.
+For these mappings, the Default delete action blocks deletion of a principal with dependents. EF Core 2
+uses `DeleteBehavior.Restrict`. EF Core 3 and later use `DeleteBehavior.NoAction`. Set the delete action
+to Cascade to delete dependents with the principal. Many-to-one associations drawn from the one end
+and unidirectional many-to-ones continue to use their existing delete behavior.
+
+New models enable both settings. An existing model keeps its one-to-one setting and its many-to-one
+mappings when you open it in 5.0.0.1. To change its many-to-one mappings, enable the new setting
+explicitly and review the resulting migration before applying it.
 
 - The foreign key columns become `NOT NULL`. The migration fails if any rows hold `NULL` in them; give those
   rows a principal or remove them first.

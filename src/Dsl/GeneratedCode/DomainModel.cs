@@ -133,6 +133,7 @@ namespace Sawczyn.EFDesigner.EFModel
 	         new DomainMemberInfo(typeof(ModelRoot), "FileNameMarker", ModelRoot.FileNameMarkerDomainPropertyId, typeof(ModelRoot.FileNameMarkerPropertyHandler)),
 	         new DomainMemberInfo(typeof(ModelRoot), "GeneratedFileLineEndings", ModelRoot.GeneratedFileLineEndingsDomainPropertyId, typeof(ModelRoot.GeneratedFileLineEndingsPropertyHandler)),
 	         new DomainMemberInfo(typeof(ModelRoot), "EnforceRequiredRelationships", ModelRoot.EnforceRequiredRelationshipsDomainPropertyId, typeof(ModelRoot.EnforceRequiredRelationshipsPropertyHandler)),
+	         new DomainMemberInfo(typeof(ModelRoot), "EnforceRequiredManyToOneRelationships", ModelRoot.EnforceRequiredManyToOneRelationshipsDomainPropertyId, typeof(ModelRoot.EnforceRequiredManyToOneRelationshipsPropertyHandler)),
 	         new DomainMemberInfo(typeof(ModelRoot), "EntityFrameworkVersion", ModelRoot.EntityFrameworkVersionDomainPropertyId, typeof(ModelRoot.EntityFrameworkVersionPropertyHandler)),
 	         new DomainMemberInfo(typeof(ModelRoot), "ConnectionStringName", ModelRoot.ConnectionStringNameDomainPropertyId, typeof(ModelRoot.ConnectionStringNamePropertyHandler)),
 	         new DomainMemberInfo(typeof(ModelRoot), "ChopMethodChains", ModelRoot.ChopMethodChainsDomainPropertyId, typeof(ModelRoot.ChopMethodChainsPropertyHandler)),

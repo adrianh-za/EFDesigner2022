@@ -37,6 +37,7 @@ namespace Sawczyn.EFDesigner.EFModel
                propertyDescriptors.Remove("PropertyAccessModeDefault");
                propertyDescriptors.Remove("DatabaseCollationDefault");
                propertyDescriptors.Remove("EnforceRequiredRelationships");
+               propertyDescriptors.Remove("EnforceRequiredManyToOneRelationships");
             }
 
             if (!modelRoot.ShowGrid)

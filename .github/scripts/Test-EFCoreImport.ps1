@@ -50,7 +50,7 @@ function Test-GeneratedModel([string]$fixtureName, [string]$json, [string]$frame
     $parameters = @('-a', "!!OutputDirectory!$testDirectory", '-a', "!!EFPackageVersion!$efVersion")
     if ($json) { $parameters += @('-a', "!!ModelJson!$json") }
     if ($Variant) { $parameters += @('-a', "!!Variant!$Variant") }
-    & $transform -I $templates -P $dsl -r $design @references @parameters -out (Join-Path $testDirectory 'Program.cs') $template
+    & $transform -I $templates -P $dsl -r $design @references @parameters -out (Join-Path $testDirectory 'Program.cs') $template | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Could not generate the $fixtureName fixture." }
     if ($GenerateOnly) { return $testDirectory }
 
@@ -87,11 +87,11 @@ function Test-GeneratedModel([string]$fixtureName, [string]$json, [string]$frame
     Write-Host "Verified $fixtureName$(if ($Variant) { " ($Variant)" }) on $framework with EF Core $efVersion."
 }
 
-function Assert-GeneratedManyToOne([string]$context, [string]$dependent, [string]$principal, [string]$collection,
-                                   [string]$label, [bool]$required, [string]$deleteBehavior) {
-    $pattern = "(?s)modelBuilder\.Entity<[^>]*\b$dependent>\(\)\s+\.HasOne<[^>]*\b$principal>\(p => p\.$principal\)\s+\.WithMany\(p => p\.$collection\)(?<configuration>[^;]*);"
+function Assert-GeneratedManyToOne([string]$context, [string]$dependent, [string]$principal, [string]$navigation,
+                                   [string]$collection, [string]$label, [bool]$required, [string]$deleteBehavior) {
+    $pattern = "(?s)modelBuilder\.Entity<[^>]*\b$dependent>\(\)\s+\.HasOne<[^>]*\b$principal>\(p => p\.$navigation\)\s+\.WithMany\(p => p\.$collection\)(?<configuration>[^;]*);"
     $mapping = [regex]::Match($context, $pattern)
-    if (!$mapping.Success) { throw "$label did not generate the many-to-one mapping for $dependent.$principal." }
+    if (!$mapping.Success) { throw "$label did not generate the many-to-one mapping for $dependent.$navigation." }
 
     $actual = [regex]::Matches($mapping.Groups['configuration'].Value, '\.(?:IsRequired|OnDelete)\([^)]*\)') |
         ForEach-Object Value
@@ -100,7 +100,7 @@ function Assert-GeneratedManyToOne([string]$context, [string]$dependent, [string
         if ($deleteBehavior) { ".OnDelete(DeleteBehavior.$deleteBehavior)" }
     )
     if ((($actual | Sort-Object) -join ', ') -cne (($expected | Sort-Object) -join ', ')) {
-        throw "$label generated [$($actual -join ', ')] for $dependent.$principal. Expected [$($expected -join ', ')]."
+        throw "$label generated [$($actual -join ', ')] for $dependent.$navigation. Expected [$($expected -join ', ')]."
     }
 }
 
@@ -108,17 +108,17 @@ function Test-LegacyManyToOneGeneration {
     # Exercise the older generators using T4 alone. The runtime fixture uses modern EF Core packages.
     foreach ($version in @(@('2.2.6', 'Restrict'), @('3.1.32', 'NoAction'))) {
         $efVersion, $nonCascade = $version
-        foreach ($variant in 'Enforced', 'Legacy') {
+        foreach ($variant in 'Enforced', 'Existing', 'Legacy') {
             $enforced = $variant -eq 'Enforced'
             $label = "EF Core $efVersion ($variant)"
             $directory = Test-GeneratedModel 'GeneratedOneToOne' -efVersion $efVersion -Variant $variant -GenerateOnly
             $context = Get-Content -LiteralPath (Join-Path $directory 'OneToOneContext.generated.cs') -Raw
             $defaultBehavior = if ($enforced) { $nonCascade } else { '' }
 
-            Assert-GeneratedManyToOne $context 'CatalogReview' 'Catalog' 'Reviews' $label $enforced $defaultBehavior
-            Assert-GeneratedManyToOne $context 'CatalogDraft' 'Catalog' 'Drafts' $label $false ''
-            Assert-GeneratedManyToOne $context 'ArticleComment' 'Article' 'Comments' $label $enforced 'Cascade'
-            Assert-GeneratedManyToOne $context 'ArticleAttachment' 'Article' 'Attachments' $label $enforced $nonCascade
+            Assert-GeneratedManyToOne $context 'CatalogReview' 'Catalog' 'Catalog' 'Reviews' $label $enforced $defaultBehavior
+            Assert-GeneratedManyToOne $context 'CatalogDraft' 'Catalog' 'Catalog' 'Drafts' $label $false ''
+            Assert-GeneratedManyToOne $context 'ArticleComment' 'Article' 'ParentArticle' 'Comments' $label $enforced 'Cascade'
+            Assert-GeneratedManyToOne $context 'ArticleAttachment' 'Article' 'Article' 'Attachments' $label $enforced $nonCascade
             Write-Host "Verified generated many-to-one mappings on $label."
         }
     }
@@ -263,6 +263,7 @@ try {
         Test-GeneratedModel 'GeneratedDefaultValues' $null $target[0] $target[1]
         Test-GeneratedModel 'GeneratedOneToOne' $null $target[0] $target[1]
         Test-GeneratedModel 'GeneratedOneToOne' $null $target[0] $target[1] -Variant 'Legacy'
+        Test-GeneratedModel 'GeneratedOneToOne' $null $target[0] $target[1] -Variant 'Existing'
         Test-GeneratedModel 'GeneratedJoinColumns' $null $target[0] $target[1]
     }
     Test-GeneratedModel 'GeneratedLineEndings' -BuildDirectory 'EFCore'

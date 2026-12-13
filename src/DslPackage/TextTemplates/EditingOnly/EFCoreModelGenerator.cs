@@ -1251,7 +1251,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                                                        : "DeleteBehavior.NoAction";
 
          /// <summary>
-         /// True if EnforceRequiredRelationships is enabled and the dependent must have a principal.
+         /// True if one-to-one enforcement is enabled and the dependent must have a principal.
          /// </summary>
          protected static bool IsPrincipalRequired(Association association)
          {
@@ -1271,7 +1271,9 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
          {
             if (association.SourceMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany
              || association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One
-             || !IsPrincipalRequired(association))
+             || association.Source?.ModelRoot?.EnforceRequiredManyToOneRelationships != true
+             || association.SourceRole != EndpointRole.Dependent
+             || association.TargetRole != EndpointRole.Principal)
                return false;
 
             WriteSourceDeleteBehavior(association, segments);

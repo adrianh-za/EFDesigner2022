@@ -574,7 +574,9 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                         }
                      }
                      else
+                     {
                         TryWriteRequiredManyToOne(association, segments);
+                     }
 
                      break;
 

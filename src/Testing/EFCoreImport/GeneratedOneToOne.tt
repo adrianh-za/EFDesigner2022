@@ -16,8 +16,8 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
       GenerateDbContextFactory = false,
       // Required navigations make the default constructors protected; the checks below create entities directly.
       EntityDefaultConstructorVisibilityDefault = TypeAccessModifierExt.Public,
-      // The Legacy variant is a model saved by an earlier version, which keeps its optional foreign keys.
-      EnforceRequiredRelationships = Enforced
+      EnforceRequiredRelationships = OneToOneEnforced,
+      EnforceRequiredManyToOneRelationships = ManyToOneEnforced
    };
 
    // Namespaced entities: HasForeignKey("ShortName", ...) can't find them, so the dependent type must be generic.
@@ -122,7 +122,7 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
       SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
       TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
       SourcePropertyName = "Comments",
-      TargetPropertyName = "Article",
+      TargetPropertyName = "ParentArticle",
       SourceRole = EndpointRole.Dependent,
       TargetRole = EndpointRole.Principal,
       TargetDeleteAction = DeleteAction.Cascade
@@ -150,26 +150,29 @@ using OneToOne.Model;
 
 var options = new DbContextOptionsBuilder<OneToOneContext>().UseSqlite("Data Source=:memory:").Options;
 using var db = new OneToOneContext(options);
-const bool enforced = <#= Enforced ? "true" : "false" #>;
+const bool oneToOneEnforced = <#= OneToOneEnforced ? "true" : "false" #>;
+const bool manyToOneEnforced = <#= ManyToOneEnforced ? "true" : "false" #>;
 
 // With the setting on, a required principal gives a required foreign key, and a Default delete action blocks the
 // principal's delete instead of cascading. Without it, the mappings stay as earlier versions generated them.
-AssertOneToOne(typeof(Owner), nameof(Owner.Profile), typeof(OwnerProfile), required: enforced,
-               enforced ? DeleteBehavior.NoAction : DeleteBehavior.ClientSetNull);
-AssertOneToOne(typeof(Account), nameof(Account.Settings), typeof(AccountSettings), required: enforced, DeleteBehavior.Cascade);
+AssertOneToOne(typeof(Owner), nameof(Owner.Profile), typeof(OwnerProfile), required: oneToOneEnforced,
+               oneToOneEnforced ? DeleteBehavior.NoAction : DeleteBehavior.ClientSetNull);
+AssertOneToOne(typeof(Account), nameof(Account.Settings), typeof(AccountSettings), required: oneToOneEnforced, DeleteBehavior.Cascade);
 AssertOneToOne(typeof(Vehicle), nameof(Vehicle.Registration), typeof(Registration), required: false, DeleteBehavior.ClientSetNull);
 AssertOneToOne(typeof(Device), nameof(Device.Config), typeof(DeviceConfig), required: false, DeleteBehavior.ClientSetNull);
 
 AssertForeignKeyColumns(typeof(CatalogCover), "catalog_ref", "edition_ref");
 AssertForeignKeyColumns(typeof(CatalogSleeve), "sleeve_catalog", "sleeve_edition");
 AssertForeignKeyColumns(typeof(CatalogReview), "review_catalog", "review_edition");
-AssertManyToOne(typeof(CatalogReview), nameof(CatalogReview.Catalog), typeof(Catalog), required: enforced,
-                enforced ? DeleteBehavior.NoAction : DeleteBehavior.ClientSetNull);
+AssertManyToOne(typeof(CatalogReview), nameof(CatalogReview.Catalog), typeof(Catalog), required: manyToOneEnforced,
+                manyToOneEnforced ? DeleteBehavior.NoAction : DeleteBehavior.ClientSetNull);
 AssertManyToOne(typeof(CatalogDraft), nameof(CatalogDraft.Catalog), typeof(Catalog), required: false, DeleteBehavior.ClientSetNull);
-AssertManyToOne(typeof(ArticleComment), nameof(ArticleComment.Article), typeof(Article), required: enforced,
-                enforced ? DeleteBehavior.Cascade : DeleteBehavior.ClientSetNull);
-AssertManyToOne(typeof(ArticleAttachment), nameof(ArticleAttachment.Article), typeof(Article), required: enforced,
-                enforced ? DeleteBehavior.NoAction : DeleteBehavior.ClientSetNull);
+// EF Core 5+ historically ignored explicit actions on dependent-first WithMany mappings. Preserve that
+// output while many-to-one enforcement is off. The EF Core 2/3 generator already honored those actions.
+AssertManyToOne(typeof(ArticleComment), nameof(ArticleComment.ParentArticle), typeof(Article), required: manyToOneEnforced,
+                manyToOneEnforced ? DeleteBehavior.Cascade : DeleteBehavior.ClientSetNull);
+AssertManyToOne(typeof(ArticleAttachment), nameof(ArticleAttachment.Article), typeof(Article), required: manyToOneEnforced,
+                manyToOneEnforced ? DeleteBehavior.NoAction : DeleteBehavior.ClientSetNull);
 
 db.Database.OpenConnection();
 db.Database.EnsureCreated();
@@ -180,7 +183,7 @@ db.SaveChanges();
 if (db.Set<OwnerProfile>().Single().Owner != owner)
    throw new InvalidOperationException("The one-to-one Owner/Profile pair did not round-trip through SQLite.");
 
-if (enforced)
+if (oneToOneEnforced)
 {
    // A dependent whose principal is required can't be saved alone, and its principal can't be deleted under it.
    AssertRejected(() => db.Add(new OwnerProfile()), "An OwnerProfile without its required Owner was saved.");
@@ -202,7 +205,7 @@ db.SaveChanges();
 if (db.Set<AccountSettings>().Any())
    throw new InvalidOperationException("Deleting an Account did not cascade to its AccountSettings.");
 
-Console.WriteLine($"Generated EF Core one-to-one and many-to-one mappings ({(enforced ? "required relationships enforced" : "legacy")}) put the foreign key on the dependent type, with the expected requiredness, delete behavior and column names.");
+Console.WriteLine($"Generated EF Core one-to-one and many-to-one mappings (one-to-one enforcement: {oneToOneEnforced}, many-to-one enforcement: {manyToOneEnforced}) put the foreign key on the dependent type, with the expected requiredness, delete behavior and column names.");
 
 void AssertOneToOne(Type principal, string navigationName, Type dependent, bool required, DeleteBehavior deleteBehavior)
 {
@@ -265,8 +268,10 @@ void AssertRejected(Action change, string failure)
 <#+
 public ModelRoot ModelRoot { get; private set; }
 
-// The Legacy variant stands for a model saved by an earlier version, without EnforceRequiredRelationships.
-private bool Enforced => Host.ResolveParameterValue("", "", "Variant") != "Legacy";
+// Existing models can have one-to-one enforcement enabled without opting in to many-to-one enforcement.
+private string Variant => Host.ResolveParameterValue("", "", "Variant");
+private bool OneToOneEnforced => Variant != "Legacy";
+private bool ManyToOneEnforced => Variant != "Legacy" && Variant != "Existing";
 
 // The CI matrix passes the EF Core version the generated code is compiled against.
 private string PackageVersion()

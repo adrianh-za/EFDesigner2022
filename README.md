@@ -43,7 +43,7 @@ Each version is published on the [releases page](https://github.com/adrianh-za/E
 
 ## Release highlights
 
-**5.0.0.1** enforces required bidirectional many-to-one relationships drawn from the many end when **Enforce Required Relationships** is enabled.
+**5.0.0.1** adds **Enforce Required Many-to-One Relationships** for bidirectional associations drawn from the many end. New models enable it. Existing models keep their mappings unless you enable it, which may require a database migration.
 
 **5.0.0.0** renames the extension to Entity Framework Visual Editor Plus, with a new VSIX ID (`adrianh-za.EFDesignerPlus`) and a new repository name. Uninstall the 4.2.9.x extension before installing it. Generated files now credit this fork, and existing models open and upgrade as before.
 

@@ -105,7 +105,12 @@
             <DomainEnumerationMoniker Name="LineEndingStyle" />
           </Type>
         </DomainProperty>
-        <DomainProperty Id="7592474d-6217-455b-a1c7-7aea8e94a8ee" Description="With this setting on, one-to-one associations and bidirectional many-to-ones drawn from the many end generate a non-nullable foreign key when the principal is required (1). The Default delete action blocks deletion of a principal with dependents. New models turn this on. Changing an existing mapping may require a migration." Name="EnforceRequiredRelationships" DisplayName="Enforce Required Relationships" DefaultValue="false" Category="Code Generation">
+        <DomainProperty Id="7592474d-6217-455b-a1c7-7aea8e94a8ee" Description="Makes the foreign key non-nullable for one-to-one relationships with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with a dependent." Name="EnforceRequiredRelationships" DisplayName="Enforce Required Relationships" DefaultValue="false" Category="Code Generation">
+          <Type>
+            <ExternalTypeMoniker Name="/System/Boolean" />
+          </Type>
+        </DomainProperty>
+        <DomainProperty Id="01a27155-9791-7bb5-b9d0-12249ae133e3" Description="Makes the foreign key non-nullable for bidirectional many-to-one relationships drawn from the many end with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with dependents. Existing models keep their mappings until you turn this on." Name="EnforceRequiredManyToOneRelationships" DisplayName="Enforce Required Many-to-One Relationships" DefaultValue="false" Category="Code Generation">
           <Type>
             <ExternalTypeMoniker Name="/System/Boolean" />
           </Type>
@@ -2427,6 +2432,9 @@
           </XmlPropertyData>
           <XmlPropertyData XmlName="enforceRequiredRelationships">
             <DomainPropertyMoniker Name="ModelRoot/EnforceRequiredRelationships" />
+          </XmlPropertyData>
+          <XmlPropertyData XmlName="enforceRequiredManyToOneRelationships">
+            <DomainPropertyMoniker Name="ModelRoot/EnforceRequiredManyToOneRelationships" />
           </XmlPropertyData>
           <XmlPropertyData XmlName="entityFrameworkVersion">
             <DomainPropertyMoniker Name="ModelRoot/EntityFrameworkVersion" />

@@ -1315,7 +1315,7 @@ namespace Sawczyn.EFDesigner.EFModel
 		
 		/// <summary>
 		/// Gets or sets the value of EnforceRequiredRelationships domain property.
-		/// With this setting on, one-to-one associations and bidirectional many-to-ones drawn from the many end generate a non-nullable foreign key when the principal is required (1). The Default delete action blocks deletion of a principal with dependents. New models turn this on. Changing an existing mapping may require a migration.
+		/// Makes the foreign key non-nullable for one-to-one relationships with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with a dependent.
 		/// </summary>
 		[DslDesign::DisplayNameResource("Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredRelationships.DisplayName", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
 		[DslDesign::CategoryResource("Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredRelationships.Category", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
@@ -1389,6 +1389,95 @@ namespace Sawczyn.EFDesigner.EFModel
 			}
 		}
 		
+		#endregion
+		#region EnforceRequiredManyToOneRelationships domain property code
+
+		/// <summary>
+		/// EnforceRequiredManyToOneRelationships domain property Id.
+		/// </summary>
+		public static readonly global::System.Guid EnforceRequiredManyToOneRelationshipsDomainPropertyId = new global::System.Guid(0x01a27155, 0x9791, 0x7bb5, 0xb9, 0xd0, 0x12, 0x24, 0x9a, 0xe1, 0x33, 0xe3);
+
+		/// <summary>
+		/// Storage for EnforceRequiredManyToOneRelationships
+		/// </summary>
+		private global::System.Boolean enforceRequiredManyToOneRelationshipsPropertyStorage = false;
+
+		/// <summary>
+		/// Gets or sets the value of EnforceRequiredManyToOneRelationships domain property.
+		/// Makes the foreign key non-nullable for bidirectional many-to-one relationships drawn from the many end with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with dependents. Existing models keep their mappings until you turn this on.
+		/// </summary>
+		[DslDesign::DisplayNameResource("Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredManyToOneRelationships.DisplayName", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[DslDesign::CategoryResource("Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredManyToOneRelationships.Category", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredManyToOneRelationships.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[global::System.ComponentModel.DefaultValue(false)]
+		[DslModeling::DomainObjectId("01a27155-9791-7bb5-b9d0-12249ae133e3")]
+		public global::System.Boolean EnforceRequiredManyToOneRelationships
+		{
+			[global::System.Diagnostics.DebuggerStepThrough]
+			get
+			{
+				return enforceRequiredManyToOneRelationshipsPropertyStorage;
+			}
+			[global::System.Diagnostics.DebuggerStepThrough]
+			set
+			{
+				EnforceRequiredManyToOneRelationshipsPropertyHandler.Instance.SetValue(this, value);
+			}
+		}
+		/// <summary>
+		/// Value handler for the ModelRoot.EnforceRequiredManyToOneRelationships domain property.
+		/// </summary>
+		internal sealed partial class EnforceRequiredManyToOneRelationshipsPropertyHandler : DslModeling::DomainPropertyValueHandler<ModelRoot, global::System.Boolean>
+		{
+			private EnforceRequiredManyToOneRelationshipsPropertyHandler() { }
+
+			/// <summary>
+			/// Gets the singleton instance of the ModelRoot.EnforceRequiredManyToOneRelationships domain property value handler.
+			/// </summary>
+			public static readonly EnforceRequiredManyToOneRelationshipsPropertyHandler Instance = new EnforceRequiredManyToOneRelationshipsPropertyHandler();
+
+			/// <summary>
+			/// Gets the Id of the ModelRoot.EnforceRequiredManyToOneRelationships domain property.
+			/// </summary>
+			public sealed override global::System.Guid DomainPropertyId
+			{
+				[global::System.Diagnostics.DebuggerStepThrough]
+				get
+				{
+					return EnforceRequiredManyToOneRelationshipsDomainPropertyId;
+				}
+			}
+
+			/// <summary>
+			/// Gets a strongly-typed value of the property on specified element.
+			/// </summary>
+			/// <param name="element">Element which owns the property.</param>
+			/// <returns>Property value.</returns>
+			public override sealed global::System.Boolean GetValue(ModelRoot element)
+			{
+				if (element == null) throw new global::System.ArgumentNullException("element");
+				return element.enforceRequiredManyToOneRelationshipsPropertyStorage;
+			}
+
+			/// <summary>
+			/// Sets property value on an element.
+			/// </summary>
+			/// <param name="element">Element which owns the property.</param>
+			/// <param name="newValue">New property value.</param>
+			public override sealed void SetValue(ModelRoot element, global::System.Boolean newValue)
+			{
+				if (element == null) throw new global::System.ArgumentNullException("element");
+
+				global::System.Boolean oldValue = GetValue(element);
+				if (newValue != oldValue)
+				{
+					ValueChanging(element, oldValue, newValue);
+					element.enforceRequiredManyToOneRelationshipsPropertyStorage = newValue;
+					ValueChanged(element, oldValue, newValue);
+				}
+			}
+		}
+
 		#endregion
 		#region EntityFrameworkVersion domain property code
 		
