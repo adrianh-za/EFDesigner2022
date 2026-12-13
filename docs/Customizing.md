@@ -130,6 +130,10 @@ explicitly and review the resulting migration before applying it.
   rows with `NULL` foreign keys a principal or remove them before applying the migration.
 - For newly required relationships using Default, deletion of a principal with dependents is blocked.
   Previously, EF Core could set a loaded dependent's nullable foreign key to `NULL`.
+- Review foreign key constraints for optional many-to-ones with explicit delete actions. On EF Core 5
+  and later, enabling the setting for a relationship configured as Cascade changes the mapping from
+  `ClientSetNull` to `Cascade`. Once the migration adds an `ON DELETE CASCADE` constraint, deleting
+  the principal also deletes its dependents in the database.
 
 ### Next Step 
 [Contributing](Development)
