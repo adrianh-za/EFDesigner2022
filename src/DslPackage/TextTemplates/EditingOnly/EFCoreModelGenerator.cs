@@ -525,6 +525,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
 
                List<string> segments = new List<string>();
                bool required = false;
+               bool enforcedOneToOne = false;
 
                segments.Add($"modelBuilder.Entity<{modelClass.FullName}>()");
 
@@ -579,6 +580,8 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                         segments.Add(BidirectionalForeignKey(association, foreignKeys));
 
                      required = modelClass == association.Principal;
+                     if (association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany && IsPrincipalRequired(association))
+                        enforcedOneToOne = required = true;
 
                      break;
 
@@ -589,13 +592,20 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                      if (foreignKeys.Length > 0)
                         segments.Add(BidirectionalForeignKey(association, foreignKeys));
 
+                     // In a one-to-one, a dependent that must have its principal gets a required foreign key.
+                     if (association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany && IsPrincipalRequired(association))
+                        enforcedOneToOne = required = true;
+
                      break;
                }
 
                WriteSourceDeleteBehavior(association, segments);
+               if (enforcedOneToOne)
+                  WriteRequiredOneToOneDeleteBehavior(association, true, segments);
 
                if (required
-                && ((association.SourceMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One)
+                && (enforcedOneToOne
+                 || (association.SourceMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One)
                  || (association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One)))
                   segments.Add("IsRequired()");
 
@@ -1192,14 +1202,14 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                if (association.Dependent == association.Target)
                {
                   if (association.SourceDeleteAction == DeleteAction.None)
-                     segments.Add("OnDelete(DeleteBehavior.NoAction)");
+                     segments.Add($"OnDelete({NoActionDeleteBehavior})");
                   else if (association.SourceDeleteAction == DeleteAction.Cascade)
                      segments.Add("OnDelete(DeleteBehavior.Cascade)");
                }
                else if (association.Dependent == association.Source)
                {
                   if (association.TargetDeleteAction == DeleteAction.None)
-                     segments.Add("OnDelete(DeleteBehavior.NoAction)");
+                     segments.Add($"OnDelete({NoActionDeleteBehavior})");
                   else if (association.TargetDeleteAction == DeleteAction.Cascade)
                      segments.Add("OnDelete(DeleteBehavior.Cascade)");
                }
@@ -1230,6 +1240,11 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
          }
 
          /// <summary>
+         /// The delete behavior that leaves dependents alone. EF Core 2 has no NoAction, so its generator uses Restrict.
+         /// </summary>
+         protected virtual string NoActionDeleteBehavior => "DeleteBehavior.NoAction";
+
+         /// <summary>
          /// True if the dependent of a one-to-one must have a principal, so its foreign key is required.
          /// Models from earlier versions keep their optional foreign keys until EnforceRequiredRelationships is turned on.
          /// </summary>
@@ -1248,7 +1263,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
          /// EF Core cascades deletes on a required relationship by default. A required one-to-one whose delete action is
          /// left at Default blocks deleting its principal instead, so making it required never deletes data silently.
          /// </summary>
-         protected static void WriteRequiredOneToOneDeleteBehavior(Association association, bool required, List<string> segments)
+         protected void WriteRequiredOneToOneDeleteBehavior(Association association, bool required, List<string> segments)
          {
             DeleteAction principalDeleteAction = association.SourceRole == EndpointRole.Principal
                                                     ? association.SourceDeleteAction
@@ -1258,7 +1273,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
              && association.SourceMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany
              && association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany
              && principalDeleteAction == DeleteAction.Default)
-               segments.Add("OnDelete(DeleteBehavior.NoAction)");
+               segments.Add($"OnDelete({NoActionDeleteBehavior})");
          }
 
          /// <summary>

@@ -441,7 +441,8 @@ namespace Sawczyn.EFDesigner.EFModel
       /// <summary>
       /// The join table columns one end of an implicit many-to-many uses: the names entered for it, or the names
       /// generated for a blank end. A blank end of a unidirectional join gets EF Core's convention name
-      /// ({navigation or class}{key}); a blank end of a bidirectional join gets {class}_{key}.
+      /// ({navigation or class}{key}, or just {key} if it already starts with that prefix); a blank end of a
+      /// bidirectional join gets {class}_{key}.
       /// </summary>
       /// <param name="sourceEnd">True for End 1 (the source), false for End 2 (the target).</param>
       public string[] GetEffectiveJoinColumnNames(bool sourceEnd)
@@ -458,8 +459,13 @@ namespace Sawczyn.EFDesigner.EFModel
                             ? sourceEnd ? Source.Name : TargetPropertyName
                             : null;
 
+         // Like EF Core, don't repeat a prefix the key name already starts with (Book + BookId is BookId).
          return principal.AllIdentityAttributes
-                         .Select(identity => prefix == null ? $"{principal.Name}_{identity.Name}" : $"{prefix}{identity.Name}")
+                         .Select(identity => prefix == null
+                                                ? $"{principal.Name}_{identity.Name}"
+                                                : identity.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                                                   ? identity.Name
+                                                   : $"{prefix}{identity.Name}")
                          .ToArray();
       }
 

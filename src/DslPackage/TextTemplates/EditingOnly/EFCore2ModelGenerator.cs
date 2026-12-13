@@ -18,6 +18,11 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
          /// </summary>
          /// <param name="host">The text transformation host.</param>
          public EFCore2ModelGenerator(GeneratedTextTransformation host) : base(host) { }
+
+         /// <summary>
+         /// EF Core 2 has no DeleteBehavior.NoAction; Restrict is its non-cascading equivalent.
+         /// </summary>
+         protected override string NoActionDeleteBehavior => "DeleteBehavior.Restrict";
       }
 
 #endregion Template
