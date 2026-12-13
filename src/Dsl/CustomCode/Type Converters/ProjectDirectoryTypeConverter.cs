@@ -17,6 +17,10 @@ namespace Sawczyn.EFDesigner.EFModel
    /// </summary>
    public class ProjectDirectoryTypeConverter : TypeConverterBase
    {
+      private const string DefaultLabel = "Default";
+      private const string DefaultLabelPrefix = DefaultLabel + " (";
+      private const string ExplicitFolderPrefix = @".\";
+
       private List<string> GetProjectDirectories(ProjectItems projectItems, string root)
       {
          ThreadHelper.ThrowIfNotOnUIThread();
@@ -46,11 +50,52 @@ namespace Sawczyn.EFDesigner.EFModel
       }
 
       /// <inheritdoc />
+      public override bool CanConvertFrom(ITypeDescriptorContext context, Type sourceType)
+      {
+         return sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
+      }
+
+      /// <inheritdoc />
+      public override object ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, object value)
+      {
+         if (!(value is string directory))
+            return base.ConvertFrom(context, culture, value);
+
+         if (IsDefaultLabel(directory))
+            return string.Empty;
+
+         if (directory.StartsWith(ExplicitFolderPrefix, StringComparison.Ordinal))
+         {
+            string folder = directory.Substring(ExplicitFolderPrefix.Length);
+            if (IsDefaultLabel(folder))
+               return folder;
+         }
+
+         return directory;
+      }
+
+      /// <inheritdoc />
       public override object ConvertTo(ITypeDescriptorContext context, CultureInfo culture, object value, Type destinationType)
       {
-         if (destinationType != typeof(string) || !string.Empty.Equals(value))
+         if (destinationType != typeof(string) || !(value is string directory))
             return base.ConvertTo(context, culture, value, destinationType);
 
+         if (directory.Length == 0)
+            return GetDefaultLabel(context);
+
+         // Keep a real folder with the same name distinguishable in the property grid.
+         return IsDefaultLabel(directory) ? ExplicitFolderPrefix + directory : directory;
+      }
+
+      private static bool IsDefaultLabel(string value)
+      {
+         return string.Equals(value, DefaultLabel, StringComparison.OrdinalIgnoreCase)
+                || (value.StartsWith(DefaultLabelPrefix, StringComparison.OrdinalIgnoreCase)
+                    && value.EndsWith(")", StringComparison.Ordinal));
+      }
+
+      private static string GetDefaultLabel(ITypeDescriptorContext context)
+      {
          string directory = null;
          switch (context?.Instance)
          {
@@ -65,7 +110,7 @@ namespace Sawczyn.EFDesigner.EFModel
                break;
          }
 
-         return string.IsNullOrWhiteSpace(directory) ? "Default" : $"Default ({directory})";
+         return string.IsNullOrWhiteSpace(directory) ? DefaultLabel : $"{DefaultLabelPrefix}{directory})";
       }
 
       /// <summary>Returns a collection of standard values for the data type this type converter is designed for when provided with a format context.</summary>
