@@ -431,8 +431,13 @@ namespace Sawczyn.EFDesigner.EFModel
 
          if (RootElement is ModelRoot modelRoot)
          {
-            if (modelRoot.TransformOnSave)
-               GenerateCode(((DocumentSavedEventArgs)e).NewFileName);
+            if (e is DocumentSavedEventArgs saved)
+            {
+               modelRoot.SetFileName(saved.NewFileName);
+
+               if (modelRoot.TransformOnSave)
+                  GenerateCode(saved.NewFileName);
+            }
 
             CurrentDocView?.CurrentDesigner?.Focus();
 

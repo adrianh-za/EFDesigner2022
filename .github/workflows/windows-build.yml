@@ -57,7 +57,7 @@ jobs:
             throw 'Packaged templates differ from their EditingOnly sources. Run UpdateTemplates.ps1 and commit the result.'
           }
 
-      - name: Verify the VSIX version and parser payload
+      - name: Verify the VSIX payload
         shell: pwsh
         run: |
           [xml]$sourceManifest = Get-Content -Raw src/DslPackage/source.extension.vsixmanifest
@@ -71,13 +71,30 @@ jobs:
               throw "Built VSIX version '$version' does not match '$expectedVersion'."
             }
 
+            $processorDll = $archive.GetEntry('Sawczyn.EFDesigner.EFModel.Dsl.dll')
+            if ($null -eq $processorDll -or $processorDll.Length -eq 0) {
+              throw 'The VSIX is missing the EFModel directive processor assembly.'
+            }
+
+            $registrations = @(
+              foreach ($entry in $archive.Entries | Where-Object { $_.Name -like '*.pkgdef' }) {
+                $reader = [IO.StreamReader]::new($entry.Open())
+                try { $pkgdef = $reader.ReadToEnd() } finally { $reader.Dispose() }
+                [regex]::Matches($pkgdef, '(?m)^\[\$RootKey\$\\TextTemplating\\DirectiveProcessors\\EFModelDirectiveProcessor\]\r?\n[^\[]*')
+              }
+            )
+            if ($registrations.Count -ne 1 -or
+                ($registrations[0].Value -split '\r?\n') -cnotcontains '"CodeBase"="$PackageFolder$\Sawczyn.EFDesigner.EFModel.Dsl.dll"') {
+              throw 'The VSIX must register EFModelDirectiveProcessor exactly once using the installed assembly path.'
+            }
+
             foreach ($parser in @('EF6', 'EFCore5', 'EFCore6', 'EFCore7', 'EFCore8', 'EFCore9', 'EFCore10', 'EFCore11')) {
               $entry = $archive.GetEntry("Parsers/${parser}Parser.exe")
               if ($null -eq $entry -or $entry.Length -eq 0) {
                 throw "The VSIX is missing the $parser parser."
               }
             }
-            Write-Host "Verified VSIX $version and all eight parser executables."
+            Write-Host "Verified VSIX $version, the EFModel directive processor, and all eight parser executables."
           } finally {
             $archive.Dispose()
           }

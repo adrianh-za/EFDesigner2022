@@ -12,9 +12,7 @@
 	//If you update the DSL Assembly name, please update the following string value to the new name.
 	//Failure to do so may result in your Toolbox items not appearing correctly.
 	string dslAssembly = "Sawczyn.EFDesigner.EFModel.Dsl.dll";
-#><#@ include file="..\Templates\Package.tt" #><#
-	string directiveName = this.Dsl.Name;
-#>
+#><#@ include file="..\Templates\Package.tt" #>
 //
 // Package attributes which may need to change are placed on the partial class below, rather than in the main include file.
 //
@@ -25,7 +23,6 @@ namespace <#= CodeGenerationUtilities.GetPackageNamespace(this.Dsl) #>
 	/// </summary>
    [VSShell::ProvideMenuResource("1000.ctmenu", version: 48)]
 	[VSShell::ProvideToolboxItems(1)]
-	[global::Microsoft.VisualStudio.TextTemplating.VSHost.ProvideDirectiveProcessor(typeof(global::<#= this.Dsl.Namespace #>.<#= directiveName #>DirectiveProcessor), global::<#= this.Dsl.Namespace #>.<#= directiveName #>DirectiveProcessor.<#= directiveName #>DirectiveProcessorName, "A directive processor that provides access to <#= directiveName #> files")]
 	[global::System.Runtime.InteropServices.Guid(Constants.<#= dslName #>PackageId)]
 	internal sealed partial class <#= dslName #>Package : <#= dslName #>PackageBase
 	{
