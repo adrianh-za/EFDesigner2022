@@ -111,22 +111,29 @@ without regard to case. For example, the blank end for a `Team` class with a `te
 
 ### Required Relationships
 
-The model's **Enforce Required Relationships** property controls one-to-one associations whose principal end
-is required (multiplicity 1), including bidirectional one-to-ones on EF Core 2 and 3. When the setting is on,
-the dependent gets a non-nullable foreign key and must have a principal. If the association’s delete action
-is Default, deleting a principal that still has a dependent is blocked. EF Core 2 uses `DeleteBehavior.Restrict`.
-EF Core 3 and later use `DeleteBehavior.NoAction`. Set the delete action to Cascade to delete the dependent
-with its principal.
+**Enforce Required One-to-One Relationships**, previously **Enforce Required Relationships**, applies
+to one-to-one associations with a required principal (multiplicity 1). **Enforce Required Many-to-One
+Relationships** applies to bidirectional many-to-one associations drawn from the many end. Both
+settings make a covered relationship's foreign key non-nullable when the principal is required.
 
-New models turn the property on. Models saved by earlier versions of the designer don't have it, so they load
-with it off and keep generating the mappings they always have: an optional foreign key, and EF Core's default
-delete behavior for an optional relationship. Turning it on for an existing model changes the schema, so plan
-the migration first:
+For those required mappings, Default blocks deletion of a principal with dependents. EF Core 2 uses
+`DeleteBehavior.Restrict`. EF Core 3 and later use `DeleteBehavior.NoAction`. With many-to-one
+enforcement enabled, an optional principal keeps its existing foreign-key requiredness and Default
+behavior, and explicit delete actions such as Cascade and None apply. Many-to-one associations
+drawn from the one end and unidirectional many-to-ones keep their existing delete behavior.
 
-- The foreign key columns become `NOT NULL`. The migration fails if any rows hold `NULL` in them; give those
-  rows a principal or remove them first.
-- Deleting a principal that still has a dependent fails unless its delete action is Cascade. Before, EF Core
-  set the dependent's foreign key to `NULL` when the dependent was loaded.
+New models enable both settings. An existing model keeps its one-to-one setting and its many-to-one
+mappings when you open it in 5.0.0.1. To change its many-to-one mappings, enable the new setting
+explicitly and review the resulting migration before applying it.
+
+- For relationships that become required, the foreign key columns become `NOT NULL`. Give any dependent
+  rows with `NULL` foreign keys a principal or remove them before applying the migration.
+- For newly required relationships using Default, deletion of a principal with dependents is blocked.
+  Previously, EF Core could set a loaded dependent's nullable foreign key to `NULL`.
+- Review foreign key constraints for optional many-to-ones with explicit delete actions. On EF Core 5
+  and later, enabling the setting for a relationship configured as Cascade changes the mapping from
+  `ClientSetNull` to `Cascade`. Once the migration adds an `ON DELETE CASCADE` constraint, deleting
+  the principal also deletes its dependents in the database.
 
 ### Next Step 
 [Contributing](Development)

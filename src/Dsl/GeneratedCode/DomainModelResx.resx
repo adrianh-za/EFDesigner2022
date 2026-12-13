@@ -302,16 +302,28 @@
     <comment>Category for DomainProperty &apos;GeneratedFileLineEndings&apos; on DomainClass &apos;ModelRoot&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredRelationships.Description" xml:space="preserve">
-    <value>If true, a one-to-one association whose principal end is required (1) generates a required, non-nullable foreign key. With the delete action left at Default, deleting the principal is blocked (NoAction) rather than cascaded. New models turn this on. Models from earlier versions keep their existing mappings until it is turned on, which needs a migration.</value>
+    <value>Makes the foreign key non-nullable for one-to-one relationships with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with a dependent.</value>
     <comment>Description for DomainProperty &apos;EnforceRequiredRelationships&apos; on DomainClass &apos;ModelRoot&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredRelationships.DisplayName" xml:space="preserve">
-    <value>Enforce Required Relationships</value>
+    <value>Enforce Required One-to-One Relationships</value>
     <comment>DisplayName for DomainProperty &apos;EnforceRequiredRelationships&apos; on DomainClass &apos;ModelRoot&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredRelationships.Category" xml:space="preserve">
     <value>Code Generation</value>
     <comment>Category for DomainProperty &apos;EnforceRequiredRelationships&apos; on DomainClass &apos;ModelRoot&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredManyToOneRelationships.Description" xml:space="preserve">
+    <value>Configures bidirectional many-to-one relationships drawn from the many end. With a required principal (1), it makes the foreign key non-nullable and makes the Default delete action block deletion of a principal with dependents. With an optional principal, it applies explicit delete actions without changing foreign-key requiredness. Existing models keep their mappings until you turn this on.</value>
+    <comment>Description for DomainProperty &apos;EnforceRequiredManyToOneRelationships&apos; on DomainClass &apos;ModelRoot&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredManyToOneRelationships.DisplayName" xml:space="preserve">
+    <value>Enforce Required Many-to-One Relationships</value>
+    <comment>DisplayName for DomainProperty &apos;EnforceRequiredManyToOneRelationships&apos; on DomainClass &apos;ModelRoot&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredManyToOneRelationships.Category" xml:space="preserve">
+    <value>Code Generation</value>
+    <comment>Category for DomainProperty &apos;EnforceRequiredManyToOneRelationships&apos; on DomainClass &apos;ModelRoot&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EntityFrameworkVersion.Description" xml:space="preserve">
     <value>Version of Entity Framework for validation and generated code</value>

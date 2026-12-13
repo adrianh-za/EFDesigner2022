@@ -176,7 +176,13 @@
         <!-- Property: EnforceRequiredRelationships -->
         <xsd:attribute name="enforceRequiredRelationships" type="xsd:boolean" >
           <xsd:annotation>
-            <xsd:documentation>If true, a one-to-one association whose principal end is required (1) generates a required, non-nullable foreign key. With the delete action left at Default, deleting the principal is blocked (NoAction) rather than cascaded. New models turn this on. Models from earlier versions keep their existing mappings until it is turned on, which needs a migration.</xsd:documentation>
+            <xsd:documentation>Makes the foreign key non-nullable for one-to-one relationships with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with a dependent.</xsd:documentation>
+          </xsd:annotation>
+        </xsd:attribute>
+        <!-- Property: EnforceRequiredManyToOneRelationships -->
+        <xsd:attribute name="enforceRequiredManyToOneRelationships" type="xsd:boolean" >
+          <xsd:annotation>
+            <xsd:documentation>Configures bidirectional many-to-one relationships drawn from the many end. With a required principal (1), it makes the foreign key non-nullable and makes the Default delete action block deletion of a principal with dependents. With an optional principal, it applies explicit delete actions without changing foreign-key requiredness. Existing models keep their mappings until you turn this on.</xsd:documentation>
           </xsd:annotation>
         </xsd:attribute>
         <!-- Property: EntityFrameworkVersion -->

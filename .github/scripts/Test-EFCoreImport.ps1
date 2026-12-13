@@ -1,8 +1,9 @@
+param([switch]$LegacyManyToOneOnly)
+
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
 $root = Join-Path $PSScriptRoot '../..'
-$sample = Get-Item -LiteralPath (Join-Path $root 'src/Examples/EFCore/Ex7_WebApi/bin/Release/net11.0/Ex7_WebApi.dll')
 $scratch = [IO.Directory]::CreateTempSubdirectory('efdesigner-efcore-import-').FullName
 $personContext = 'Ex1_ModelPerson.PersonModel'
 $catalogContext = 'Ex7_WebApi.CatalogContext'
@@ -24,12 +25,13 @@ function Read-ImportedModel([string]$parser, [string]$inputAssembly, [string]$co
 }
 
 function Test-GeneratedModel([string]$fixtureName, [string]$json, [string]$framework = 'net11.0', [string]$efVersion = '11.0.1',
-                             [string]$BuildDirectory, [string]$Variant) {
+                             [string]$BuildDirectory, [string]$Variant, [switch]$GenerateOnly) {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
     $installation = & $vswhere -latest -version '[18.12,19.0)' -property installationPath
     $transform = Join-Path $installation 'Common7/IDE/TextTransform.exe'
     $dsl = Join-Path $root 'src/Dsl/bin/Release'
-    $testDirectory = Join-Path $scratch (@($fixtureName, $Variant, $framework) -ne '' -join '-')
+    $target = if ($GenerateOnly) { $efVersion } else { $framework }
+    $testDirectory = Join-Path $scratch (@($fixtureName, $Variant, $target) -ne '' -join '-')
     $templates = Join-Path $testDirectory 'templates'
     [void][IO.Directory]::CreateDirectory($templates)
     # Use the shipped include files byte for byte.
@@ -48,8 +50,9 @@ function Test-GeneratedModel([string]$fixtureName, [string]$json, [string]$frame
     $parameters = @('-a', "!!OutputDirectory!$testDirectory", '-a', "!!EFPackageVersion!$efVersion")
     if ($json) { $parameters += @('-a', "!!ModelJson!$json") }
     if ($Variant) { $parameters += @('-a', "!!Variant!$Variant") }
-    & $transform -I $templates -P $dsl -r $design @references @parameters -out (Join-Path $testDirectory 'Program.cs') $template
+    & $transform -I $templates -P $dsl -r $design @references @parameters -out (Join-Path $testDirectory 'Program.cs') $template | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Could not generate the $fixtureName fixture." }
+    if ($GenerateOnly) { return $testDirectory }
 
     # The fixture project's matching target framework supplies the EF Core version under test.
     $fixtureProject = [Security.SecurityElement]::Escape((Join-Path $root 'src/Testing/EFCoreImport/EFCoreImport.csproj'))
@@ -82,6 +85,45 @@ function Test-GeneratedModel([string]$fixtureName, [string]$json, [string]$frame
     }
     if ($LASTEXITCODE -ne 0) { throw "The generated $fixtureName fixture did not build and verify successfully on $framework." }
     Write-Host "Verified $fixtureName$(if ($Variant) { " ($Variant)" }) on $framework with EF Core $efVersion."
+}
+
+function Assert-GeneratedManyToOne([string]$context, [string]$dependent, [string]$principal, [string]$navigation,
+                                   [string]$collection, [string]$label, [bool]$required, [string]$deleteBehavior) {
+    $pattern = "(?s)modelBuilder\.Entity<[^>]*\b$dependent>\(\)\s+\.HasOne<[^>]*\b$principal>\(p => p\.$navigation\)\s+\.WithMany\(p => p\.$collection\)(?<configuration>[^;]*);"
+    $mapping = [regex]::Match($context, $pattern)
+    if (!$mapping.Success) { throw "$label did not generate the many-to-one mapping for $dependent.$navigation." }
+
+    $actual = [regex]::Matches($mapping.Groups['configuration'].Value, '\.(?:IsRequired|OnDelete)\([^)]*\)') |
+        ForEach-Object Value
+    $expected = @(
+        if ($required) { '.IsRequired()' }
+        if ($deleteBehavior) { ".OnDelete(DeleteBehavior.$deleteBehavior)" }
+    )
+    if ((($actual | Sort-Object) -join ', ') -cne (($expected | Sort-Object) -join ', ')) {
+        throw "$label generated [$($actual -join ', ')] for $dependent.$navigation. Expected [$($expected -join ', ')]."
+    }
+}
+
+function Test-LegacyManyToOneGeneration {
+    # Exercise the older generators using T4 alone. The runtime fixture uses modern EF Core packages.
+    foreach ($version in @(@('2.2.6', 'Restrict'), @('3.1.32', 'NoAction'))) {
+        $efVersion, $nonCascade = $version
+        foreach ($variant in 'Enforced', 'Existing', 'Legacy') {
+            $enforced = $variant -eq 'Enforced'
+            $label = "EF Core $efVersion ($variant)"
+            $directory = Test-GeneratedModel 'GeneratedOneToOne' -efVersion $efVersion -Variant $variant -GenerateOnly
+            $context = Get-Content -LiteralPath (Join-Path $directory 'OneToOneContext.generated.cs') -Raw
+            $defaultBehavior = if ($enforced) { $nonCascade } else { '' }
+
+            Assert-GeneratedManyToOne $context 'CatalogReview' 'Catalog' 'Catalog' 'Reviews' $label $enforced $defaultBehavior
+            Assert-GeneratedManyToOne $context 'CatalogDraft' 'Catalog' 'Catalog' 'Drafts' $label $false ''
+            Assert-GeneratedManyToOne $context 'ArticleComment' 'Article' 'ParentArticle' 'Comments' $label $enforced 'Cascade'
+            Assert-GeneratedManyToOne $context 'ArticleAttachment' 'Article' 'Article' 'Attachments' $label $enforced $nonCascade
+            Assert-GeneratedManyToOne $context 'OptionalArticleComment' 'Article' 'Article' 'OptionalComments' $label $false 'Cascade'
+            Assert-GeneratedManyToOne $context 'OptionalArticleAttachment' 'Article' 'Article' 'OptionalAttachments' $label $false $nonCascade
+            Write-Host "Verified generated many-to-one mappings on $label."
+        }
+    }
 }
 
 function Get-EF6Parser {
@@ -193,6 +235,10 @@ function Assert-SqlServerImport([string]$parser, [string]$framework) {
 }
 
 try {
+    Test-LegacyManyToOneGeneration
+    if ($LegacyManyToOneOnly) { return }
+
+    $sample = Get-Item -LiteralPath (Join-Path $root 'src/Examples/EFCore/Ex7_WebApi/bin/Release/net11.0/Ex7_WebApi.dll')
     $parser11 = Get-Parser 11 'net11.0'
     foreach ($framework in 'net472', 'net10.0') {
         Assert-EF6Import $framework 'ImportContext'
@@ -219,6 +265,7 @@ try {
         Test-GeneratedModel 'GeneratedDefaultValues' $null $target[0] $target[1]
         Test-GeneratedModel 'GeneratedOneToOne' $null $target[0] $target[1]
         Test-GeneratedModel 'GeneratedOneToOne' $null $target[0] $target[1] -Variant 'Legacy'
+        Test-GeneratedModel 'GeneratedOneToOne' $null $target[0] $target[1] -Variant 'Existing'
         Test-GeneratedModel 'GeneratedJoinColumns' $null $target[0] $target[1]
     }
     Test-GeneratedModel 'GeneratedLineEndings' -BuildDirectory 'EFCore'

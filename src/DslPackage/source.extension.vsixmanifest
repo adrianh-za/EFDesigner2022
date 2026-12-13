@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Id="adrianh-za.EFDesignerPlus" Version="5.0.0.0" Language="en-US" Publisher="adrianh-za" />
+    <Identity Id="adrianh-za.EFDesignerPlus" Version="5.0.0.1" Language="en-US" Publisher="adrianh-za" />
     <DisplayName>Entity Framework Visual Editor Plus</DisplayName>
     <Description>Visual designer for EF Core and EF6 models in Visual Studio 2022 and 2026. Based on EFDesigner by Michael Sawczyn; maintained by adrianh-za.</Description>
     <License>LICENSE</License>

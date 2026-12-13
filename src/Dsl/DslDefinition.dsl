@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Dsl xmlns:dm0="http://schemas.microsoft.com/VisualStudio/2008/DslTools/Core" dslVersion="1.0.0.0" Id="2f9962d2-544c-40e2-a4ba-a2babee17a5b" Description="Visual designer for EF Core and EF6 models." Name="EFModel" DisplayName="Entity Framework Visual Editor Plus" Namespace="Sawczyn.EFDesigner.EFModel" MajorVersion="5" MinorVersion="0" Build="0" Revision="0" ProductName="EFDesigner" CompanyName="Michael Sawczyn" PackageGuid="dd1c2ec0-b732-4b74-a591-4d78684bb231" PackageNamespace="Sawczyn.EFDesigner.EFModel" xmlns="http://schemas.microsoft.com/VisualStudio/2005/DslTools/DslDefinitionModel">
+<Dsl xmlns:dm0="http://schemas.microsoft.com/VisualStudio/2008/DslTools/Core" dslVersion="1.0.0.0" Id="2f9962d2-544c-40e2-a4ba-a2babee17a5b" Description="Visual designer for EF Core and EF6 models." Name="EFModel" DisplayName="Entity Framework Visual Editor Plus" Namespace="Sawczyn.EFDesigner.EFModel" MajorVersion="5" MinorVersion="0" Build="0" Revision="1" ProductName="EFDesigner" CompanyName="Michael Sawczyn" PackageGuid="dd1c2ec0-b732-4b74-a591-4d78684bb231" PackageNamespace="Sawczyn.EFDesigner.EFModel" xmlns="http://schemas.microsoft.com/VisualStudio/2005/DslTools/DslDefinitionModel">
   <Classes>
     <DomainClass Id="95532cb8-3452-4b09-a654-aeb2e2d0b3ad" Description="" Name="ModelRoot" DisplayName="Entity Model" Namespace="Sawczyn.EFDesigner.EFModel">
       <CustomTypeDescriptor>
@@ -105,7 +105,12 @@
             <DomainEnumerationMoniker Name="LineEndingStyle" />
           </Type>
         </DomainProperty>
-        <DomainProperty Id="7592474d-6217-455b-a1c7-7aea8e94a8ee" Description="If true, a one-to-one association whose principal end is required (1) generates a required, non-nullable foreign key. With the delete action left at Default, deleting the principal is blocked (NoAction) rather than cascaded. New models turn this on. Models from earlier versions keep their existing mappings until it is turned on, which needs a migration." Name="EnforceRequiredRelationships" DisplayName="Enforce Required Relationships" DefaultValue="false" Category="Code Generation">
+        <DomainProperty Id="7592474d-6217-455b-a1c7-7aea8e94a8ee" Description="Makes the foreign key non-nullable for one-to-one relationships with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with a dependent." Name="EnforceRequiredRelationships" DisplayName="Enforce Required One-to-One Relationships" DefaultValue="false" Category="Code Generation">
+          <Type>
+            <ExternalTypeMoniker Name="/System/Boolean" />
+          </Type>
+        </DomainProperty>
+        <DomainProperty Id="01a27155-9791-7bb5-b9d0-12249ae133e3" Description="Configures bidirectional many-to-one relationships drawn from the many end. With a required principal (1), it makes the foreign key non-nullable and makes the Default delete action block deletion of a principal with dependents. With an optional principal, it applies explicit delete actions without changing foreign-key requiredness. Existing models keep their mappings until you turn this on." Name="EnforceRequiredManyToOneRelationships" DisplayName="Enforce Required Many-to-One Relationships" DefaultValue="false" Category="Code Generation">
           <Type>
             <ExternalTypeMoniker Name="/System/Boolean" />
           </Type>
@@ -2427,6 +2432,9 @@
           </XmlPropertyData>
           <XmlPropertyData XmlName="enforceRequiredRelationships">
             <DomainPropertyMoniker Name="ModelRoot/EnforceRequiredRelationships" />
+          </XmlPropertyData>
+          <XmlPropertyData XmlName="enforceRequiredManyToOneRelationships">
+            <DomainPropertyMoniker Name="ModelRoot/EnforceRequiredManyToOneRelationships" />
           </XmlPropertyData>
           <XmlPropertyData XmlName="entityFrameworkVersion">
             <DomainPropertyMoniker Name="ModelRoot/EntityFrameworkVersion" />

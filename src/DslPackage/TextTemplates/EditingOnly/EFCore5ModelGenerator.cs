@@ -13,7 +13,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
    public partial class GeneratedTextTransformation
    {
       #region Template
-      // EFDesigner v5.0.0.0
+      // EFDesigner v5.0.0.1
       // Copyright (c) 2017-2023 Michael Sawczyn
       // https://github.com/msawczyn/EFDesigner
 
@@ -572,6 +572,10 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                            OutputNoTerminator(segments);
                            WriteBidirectionalAssociationWithAssociationClass(modelClass, associationClass, association);
                         }
+                     }
+                     else
+                     {
+                        TryWriteManyToOneConfiguration(association, segments);
                      }
 
                      break;

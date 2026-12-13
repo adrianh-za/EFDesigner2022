@@ -78,7 +78,8 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
                                  EntityFrameworkVersion = EFVersion.EFCore,
                                  EntityFrameworkPackageVersion = "11.0.1",
                                  GeneratedFileLineEndings = LineEndingStyle.LF,
-                                 EnforceRequiredRelationships = true
+                                 EnforceRequiredRelationships = true,
+                                 EnforceRequiredManyToOneRelationships = true
                               };
                   var book = new ModelClass(store) { Name = "Book" };
                   var tag = new ModelClass(store) { Name = "Tag" };
@@ -107,6 +108,7 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
             ModelRoot loaded = LoadFile(modelFile);
             Assert.AreEqual(LineEndingStyle.LF, loaded.GeneratedFileLineEndings);
             Assert.IsTrue(loaded.EnforceRequiredRelationships);
+            Assert.IsTrue(loaded.EnforceRequiredManyToOneRelationships);
             ModelAttribute title = loaded.Classes.Single(c => c.Name == "Book").Attributes.Single(a => a.Name == "Title");
             Assert.AreEqual("\"a\\\"b\"", title.InitialValue);
             Assert.AreEqual("'x'", title.DatabaseDefaultValue);
@@ -127,10 +129,11 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
       [DynamicData(nameof(CommittedModels))]
       public void ModelsFromEarlierVersionsKeepOptionalRelationships(string relativePath)
       {
-         // No committed model has the setting, so each one keeps the mappings it generated before.
+         // Committed models predate both settings and keep the mappings they generated before.
          ModelRoot model = LoadFile(Path.Combine(FindRepositoryRoot(), relativePath));
          Assert.IsFalse(model.EnforceRequiredRelationships, relativePath);
-         StringAssert.DoesNotMatch(SaveToString(model), new System.Text.RegularExpressions.Regex("enforceRequiredRelationships"), relativePath);
+         Assert.IsFalse(model.EnforceRequiredManyToOneRelationships, relativePath);
+         StringAssert.DoesNotMatch(SaveToString(model), new System.Text.RegularExpressions.Regex(@"enforceRequired(?:ManyToOne)?Relationships"), relativePath);
       }
 
       [TestMethod]
@@ -143,7 +146,35 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
          try
          {
             File.WriteAllText(modelFile, template, Encoding.UTF8);
-            Assert.IsTrue(LoadFile(modelFile).EnforceRequiredRelationships);
+            ModelRoot model = LoadFile(modelFile);
+            Assert.IsTrue(model.EnforceRequiredRelationships);
+            Assert.IsTrue(model.EnforceRequiredManyToOneRelationships);
+         }
+         finally
+         {
+            File.Delete(modelFile);
+         }
+      }
+
+      [TestMethod]
+      public void ExistingModelWithOneToOneEnforcementKeepsManyToOneEnforcementOff()
+      {
+         const string previousModel = @"<modelRoot xmlns=""http://schemas.microsoft.com/dsltools/EFModel""
+                                                  dslVersion=""5.0.0.0"" enforceRequiredRelationships=""true"" />";
+         string modelFile = Path.GetTempFileName();
+         try
+         {
+            File.WriteAllText(modelFile, previousModel, Encoding.UTF8);
+            ModelRoot model = LoadFile(modelFile);
+            Assert.IsTrue(model.EnforceRequiredRelationships);
+            Assert.IsFalse(model.EnforceRequiredManyToOneRelationships);
+
+            string saved = SaveToString(model);
+            StringAssert.DoesNotMatch(saved, new System.Text.RegularExpressions.Regex("enforceRequiredManyToOneRelationships"));
+            File.WriteAllText(modelFile, saved, Encoding.UTF8);
+            ModelRoot reopened = LoadFile(modelFile);
+            Assert.IsTrue(reopened.EnforceRequiredRelationships);
+            Assert.IsFalse(reopened.EnforceRequiredManyToOneRelationships);
          }
          finally
          {
