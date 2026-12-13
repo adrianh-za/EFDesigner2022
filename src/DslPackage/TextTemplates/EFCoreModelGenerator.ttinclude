@@ -1246,9 +1246,12 @@
          }
 
          /// <summary>
-         /// The delete behavior that leaves dependents alone. EF Core 2 has no NoAction, so its generator uses Restrict.
+         /// The delete behavior that leaves dependents alone. EF Core 2 has no NoAction, so it gets Restrict.
+         /// (The EF Core 3 and 5+ generators derive from the EF Core 2 one, so this checks the model's version.)
          /// </summary>
-         protected virtual string NoActionDeleteBehavior => "DeleteBehavior.NoAction";
+         protected string NoActionDeleteBehavior => modelRoot.EntityFrameworkPackageVersion != "Latest" && modelRoot.GetEntityFrameworkPackageVersionNum() < 3
+                                                       ? "DeleteBehavior.Restrict"
+                                                       : "DeleteBehavior.NoAction";
 
          /// <summary>
          /// True if the dependent of a one-to-one must have a principal, so its foreign key is required.
