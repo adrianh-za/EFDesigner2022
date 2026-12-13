@@ -35,7 +35,7 @@ Build the sample in Release and keep its .deps.json and provider dependencies ne
 For the Visual Studio release checks, build the extension from a Visual Studio Developer PowerShell:
 
 ```powershell
-msbuild .\src\EFDesigner2022.sln /restore /t:Rebuild /p:Configuration=Release
+msbuild .\src\EFDesignerPlus.sln /restore /t:Rebuild /p:Configuration=Release
 ```
 
 Use the .NET Framework 4.7.2 targeting pack, Visual Studio SDK and Modeling SDK, and .NET 11 SDK. Inspect the new VSIX for Parsers/EFCore11Parser.exe. Install it in the Visual Studio 2026 18.12+ x64 experimental instance and run these checks:

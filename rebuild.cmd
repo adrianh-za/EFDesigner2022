@@ -7,6 +7,6 @@ if not defined MSBUILD (
    echo MSBuild from Visual Studio 2022 or 2026 was not found.
    exit /b 1
 )
-"%MSBUILD%" "%~dp0src\EFDesigner2022.sln" /restore /t:Rebuild /p:Configuration=Release "/p:Platform=Any CPU" /p:DeployExtension=false /nologo /verbosity:minimal
+"%MSBUILD%" "%~dp0src\EFDesignerPlus.sln" /restore /t:Rebuild /p:Configuration=Release "/p:Platform=Any CPU" /p:DeployExtension=false /nologo /verbosity:minimal
 if errorlevel 1 exit /b 1
 call "%~dp0reload.cmd"
