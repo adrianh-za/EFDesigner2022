@@ -9,9 +9,14 @@ Design Entity Framework models visually in Visual Studio 2022 and 2026. Entity F
 
 ## Compatibility
 
-- **Visual Studio** — Visual Studio 2022 and Visual Studio 2026 on Windows x64. CI builds and tests with Visual Studio 2026.
-- **Model import** — Import entities from C# source or `DbContext` models from compiled EF6 and EF Core 6 through 11 assemblies. Code generation still supports EF Core 2, 3 and 5.
-- **EF6** — EF6 is in maintenance mode. It stays only for backward compatibility with existing models: EF6 code generation and import keep working and get bug fixes, but new features and ongoing development target EF Core only.
+| | Supported |
+|---|---|
+| Visual Studio | 2022 and 2026 (Windows x64) |
+| Code generation | EF Core 2 and later<br>EF6 |
+| Import from compiled assemblies | EF Core 6 to 11<br>EF6 |
+| Import from C# source | Any |
+
+**EF6 is maintenance-only.** Existing EF6 models keep working and get bug fixes. New features target EF Core.
 
 ## Install from this fork
 
@@ -27,7 +32,7 @@ Earlier versions and their notes are on the [releases page](https://github.com/a
 
 ## Releases
 
-Releases follow the VSIX version. When `master` carries a version that has no `v<version>` tag yet, the [Release workflow](.github/workflows/release.yml) builds the VSIX, runs the Windows tests, and publishes a GitHub release with the VSIX, its checksum, and that version's [changelog](changelog.txt) entry. To publish a new release, bump the version in every place it is stamped ([PR #9](https://github.com/adrianh-za/EFDesignerPlus/pull/9) shows the full set), add the changelog entry, and merge to `master`. The workflow stops if the VSIX manifest, `DslDefinition.dsl` and the two designer assembly versions disagree. Changes merged without a version bump ship in the next release.
+Each version is published on the [releases page](https://github.com/adrianh-za/EFDesignerPlus/releases) with its VSIX, a SHA-256 checksum and the changes from the [changelog](changelog.txt).
 
 ## Documentation
 

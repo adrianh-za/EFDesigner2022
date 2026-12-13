@@ -52,4 +52,6 @@ in a vacuum.
 
 Looking forward to your efforts! And thanks in advance.
 
+## Publishing a release
 
+Releases follow the VSIX version. When `master` carries a version that has no `v<version>` tag yet, the [Release workflow](../.github/workflows/release.yml) builds the VSIX, runs the Windows tests, and publishes a GitHub release with the VSIX, its checksum, and that version's [changelog](../changelog.txt) entry. To publish a new release, bump the version in every place it is stamped ([PR #9](https://github.com/adrianh-za/EFDesignerPlus/pull/9) shows the full set), add the changelog entry, and merge to `master`. The workflow stops if the VSIX manifest, `DslDefinition.dsl` and the two designer assembly versions disagree. Changes merged without a version bump ship in the next release.
