@@ -29,7 +29,7 @@
       Output("//     Source:        https://github.com/adrianh-za/EFDesignerPlus");
       Output("//     Documentation: https://github.com/adrianh-za/EFDesignerPlus/tree/master/docs");
       Output("//     License (MIT): https://github.com/adrianh-za/EFDesignerPlus/blob/master/LICENSE");
-      Output("//     Based on EFDesigner by Michael Sawczyn: https://github.com/msawczyn/EFDesigner");
+      Output("//     Based on EFDesigner by Michael Sawczyn: https://github.com/msawczyn/EFDesigner2022");
       Output("// </auto-generated>");
       Output("//------------------------------------------------------------------------------");
       NL();
