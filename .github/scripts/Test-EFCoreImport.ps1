@@ -141,10 +141,11 @@ function Assert-ImportFixture([string]$parser, [string]$framework, [string]$fixt
 }
 
 # An EF6 DbContext built for .NET Framework and for .NET, imported without a database or a configured connection string.
-function Assert-EF6Import([string]$framework) {
+# ImportContext's parameterless constructor names an unconfigured connection; StringOnlyContext has only the string one.
+function Assert-EF6Import([string]$framework, [string]$contextName) {
     $parser = Get-EF6Parser
     $fixture = (Get-Item -LiteralPath (Join-Path $root "src/Testing/EF6Import/bin/Release/$framework/EF6Import.dll")).FullName
-    $model = Read-ImportedModel $parser $fixture 'EF6Import.ImportContext'
+    $model = Read-ImportedModel $parser $fixture "EF6Import.$contextName"
     $many = 0
     $one = 1
     $classes = @{}
@@ -152,28 +153,28 @@ function Assert-EF6Import([string]$framework) {
 
     foreach ($name in 'Customer', 'Order', 'Product') {
         if ($classes[$name].TableName -ne "${name}s") {
-            throw "EF6Parser on ${framework}: $name did not import with table ${name}s."
+            throw "EF6Parser on $framework ${contextName}: $name did not import with table ${name}s."
         }
     }
 
     $orders = $classes['Customer'].BidirectionalAssociations | Where-Object TargetPropertyName -EQ 'Orders'
     if ($orders.TargetClassName -ne 'Order' -or $orders.SourceMultiplicity -ne $one -or $orders.TargetMultiplicity -ne $many -or
         $orders.SourcePropertyName -ne 'Customer') {
-        throw "EF6Parser on ${framework}: the Customer-Order one-to-many did not import. $($classes['Customer'].BidirectionalAssociations | ConvertTo-Json -Depth 3)"
+        throw "EF6Parser on $framework ${contextName}: the Customer-Order one-to-many did not import. $($classes['Customer'].BidirectionalAssociations | ConvertTo-Json -Depth 3)"
     }
 
     $products = $classes['Order'].BidirectionalAssociations | Where-Object TargetPropertyName -EQ 'Products'
     if ($products.TargetClassName -ne 'Product' -or $products.SourceMultiplicity -ne $many -or $products.TargetMultiplicity -ne $many -or
         $products.SourcePropertyName -ne 'Orders') {
-        throw "EF6Parser on ${framework}: the Order-Product many-to-many did not import. $($classes['Order'].BidirectionalAssociations | ConvertTo-Json -Depth 3)"
+        throw "EF6Parser on $framework ${contextName}: the Order-Product many-to-many did not import. $($classes['Order'].BidirectionalAssociations | ConvertTo-Json -Depth 3)"
     }
 
     $status = $classes['Order'].Properties | Where-Object Name -EQ 'Status'
     $statusEnum = $model.Enumerations | Where-Object Name -EQ 'OrderStatus'
     if ($status.Required -ne $false -or $status.TypeName -ne 'EF6Import.OrderStatus' -or ($statusEnum.Values.Name -join ',') -ne 'Placed,Shipped') {
-        throw "EF6Parser on ${framework}: the nullable enum property lost its nullability or enum definition."
+        throw "EF6Parser on $framework ${contextName}: the nullable enum property lost its nullability or enum definition."
     }
-    Write-Host "Verified EF6Parser importing a $framework EF6 context's tables, relationships and nullable enums."
+    Write-Host "Verified EF6Parser importing the $framework $contextName tables, relationships and nullable enums."
 }
 
 # A SQL Server class library built with default copy settings has its provider in its .deps.json but not in its
@@ -193,8 +194,10 @@ function Assert-SqlServerImport([string]$parser, [string]$framework) {
 
 try {
     $parser11 = Get-Parser 11 'net11.0'
-    Assert-EF6Import 'net472'
-    Assert-EF6Import 'net10.0'
+    foreach ($framework in 'net472', 'net10.0') {
+        Assert-EF6Import $framework 'ImportContext'
+        Assert-EF6Import $framework 'StringOnlyContext'
+    }
     $parser6 = Get-Parser 6 'net10.0'
     $parser7 = Get-Parser 7 'net10.0'
     $parser8 = Get-Parser 8 'net10.0'

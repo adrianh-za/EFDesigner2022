@@ -3,6 +3,9 @@ using System.Data.Entity;
 
 namespace EF6Import
 {
+   /// <summary>
+   /// Has a parameterless constructor naming a connection that isn't configured, as generated EF6 contexts do.
+   /// </summary>
    public class ImportContext : DbContext
    {
       public ImportContext() : base("name=ImportContext") { }
@@ -12,7 +15,9 @@ namespace EF6Import
       public DbSet<Order> Orders { get; set; }
       public DbSet<Product> Products { get; set; }
 
-      protected override void OnModelCreating(DbModelBuilder modelBuilder)
+      protected override void OnModelCreating(DbModelBuilder modelBuilder) => ConfigureModel(modelBuilder);
+
+      internal static void ConfigureModel(DbModelBuilder modelBuilder)
       {
          modelBuilder.Entity<Customer>().ToTable("Customers");
          modelBuilder.Entity<Order>().ToTable("Orders");
@@ -28,6 +33,20 @@ namespace EF6Import
                      .WithMany(product => product.Orders)
                      .Map(join => join.ToTable("OrderProducts").MapLeftKey("OrderId").MapRightKey("ProductId"));
       }
+   }
+
+   /// <summary>
+   /// Has only the string constructor, so EF's DbContextInfo can't create it and the parser must.
+   /// </summary>
+   public class StringOnlyContext : DbContext
+   {
+      public StringOnlyContext(string nameOrConnectionString) : base(nameOrConnectionString) { }
+
+      public DbSet<Customer> Customers { get; set; }
+      public DbSet<Order> Orders { get; set; }
+      public DbSet<Product> Products { get; set; }
+
+      protected override void OnModelCreating(DbModelBuilder modelBuilder) => ImportContext.ConfigureModel(modelBuilder);
    }
 
    public enum OrderStatus
