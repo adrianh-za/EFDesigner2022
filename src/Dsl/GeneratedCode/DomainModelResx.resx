@@ -118,11 +118,11 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Sawczyn.EFDesigner.EFModel.EFModelDomainModel.Description" xml:space="preserve">
-    <value>Entity Framework visual editor for EF6, EFCore and beyond.</value>
+    <value>Visual designer for EF Core and EF6 models.</value>
     <comment>Description for DslLibrary &apos;EFModel&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.EFModelDomainModel.DisplayName" xml:space="preserve">
-    <value>Entity Framework Visual Editor</value>
+    <value>Entity Framework Visual Editor Plus</value>
     <comment>DisplayName for DslLibrary &apos;EFModel&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.ModelRoot.Description" xml:space="preserve">
@@ -4262,7 +4262,7 @@
     <comment>DisplayName for DomainProperty &apos;TextColor&apos; on DomainClass &apos;CommentConnector&apos;</comment>
   </data>
   <data name="FormatList" xml:space="preserve">
-    <value>Entity Framework Visual Editor (*.efmodel)|*.efmodel</value>
+    <value>Entity Framework Visual Editor Plus (*.efmodel)|*.efmodel</value>
     <comment>A list of file format specifiers for the Save dialog box</comment>
   </data>
   <data name="ModelExplorerTitle" xml:space="preserve">

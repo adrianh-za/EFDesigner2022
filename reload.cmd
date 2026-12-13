@@ -13,5 +13,5 @@ if not exist "%VSIX%" (
    exit /b 1
 )
 rem The identity in src\DslPackage\source.extension.vsixmanifest. Uninstalling fails harmlessly when it isn't installed.
-"%VSINSTALL%\Common7\IDE\VSIXInstaller.exe" /q /u:adrianh-za.EFDesigner2022
+"%VSINSTALL%\Common7\IDE\VSIXInstaller.exe" /q /u:adrianh-za.EntityFrameworkVisualEditorPlus
 "%VSINSTALL%\Common7\IDE\VSIXInstaller.exe" /q "%VSIX%"

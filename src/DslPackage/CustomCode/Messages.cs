@@ -11,7 +11,7 @@ namespace Sawczyn.EFDesigner.EFModel
    {
       private const string ERROR = "Error";
       private const string WARNING = "Warning";
-      private static readonly string MessagePaneTitle = "Entity Framework Designer";
+      private static readonly string MessagePaneTitle = "Entity Framework Visual Editor Plus";
 
       private static IVsOutputWindow _outputWindow;
 

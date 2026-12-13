@@ -112,7 +112,7 @@ jobs:
       - name: Prepare the VSIX, checksum and release notes
         shell: pwsh
         run: |
-          $vsix = "EFDesigner-$env:VERSION.vsix"
+          $vsix = "EntityFrameworkVisualEditorPlus-$env:VERSION.vsix"
           Move-Item -LiteralPath artifact/Sawczyn.EFDesigner.EFModel.DslPackage.vsix -Destination $vsix
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $vsix).Hash.ToLowerInvariant()
           "$hash  $vsix" | Set-Content -LiteralPath "$vsix.sha256" -NoNewline
@@ -139,13 +139,13 @@ jobs:
             ''
             "Close Visual Studio, download ``$vsix`` below and run it. Requires Visual Studio 2022 or 2026 on Windows x64."
             ''
-            "This fork installs as its own extension. Uninstall the original EFDesigner, or a fork build from before 4.2.9.1, first, because both register the same .efmodel designer."
+            "Entity Framework Visual Editor Plus installs as its own extension. Uninstall the original EFDesigner, and any earlier build of this fork (4.2.9.x or older, listed as Entity Framework Visual Editor), first, because they all register the same .efmodel designer."
             ''
             "SHA-256: ``$hash``"
             ''
             "Built from $env:GITHUB_SHA."
             ''
-            'EFDesigner was created by [Michael Sawczyn](https://github.com/msawczyn/EFDesigner2022). This fork builds on [Marin Bonacci''s fork](https://github.com/mbonacci/EFDesigner2022).'
+            'Entity Framework Visual Editor Plus is based on EFDesigner, created by [Michael Sawczyn](https://github.com/msawczyn/EFDesigner2022). This fork builds on [Marin Bonacci''s fork](https://github.com/mbonacci/EFDesigner2022).'
           ) | Set-Content -LiteralPath release-notes.md
 
           "VSIX=$vsix" >> $env:GITHUB_ENV
@@ -157,6 +157,6 @@ jobs:
           gh release create "$TAG" "$VSIX" "$VSIX.sha256" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "EFDesigner $VERSION" \
+            --title "Entity Framework Visual Editor Plus $VERSION" \
             --notes-file release-notes.md \
             --latest

@@ -8,7 +8,7 @@ Let's add a design surface to our new project.
 <img align="right" src="images/Solution2.jpg" hspace="10" vspace="10">
 
 - Right-click the project root and select _Add/New Item..._ from the dropdown menu.
-- Find the _Data_ folder under _Visual C# Items_ in the tree to the left and select _Entity Framework Visual Editor_ from the list.
+- Find the _Data_ folder under _Visual C# Items_ in the tree to the left and select _Entity Framework Visual Editor Plus_ from the list.
 - Name the file to your liking. The name of the file will become the default name of the generated DbContext, though you can change that later. For our example we'll call it _MyModel_.
 - Click _Add_.
 
