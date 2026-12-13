@@ -1,4 +1,5 @@
 4.2.9.4
+   - The extension manifest now targets Visual Studio 17.0 and later with no upper bound, so it declares Visual Studio 2026 (version 18) explicitly instead of relying on Visual Studio 2026 ignoring the old 2022-only range.
    - EF6 is now in maintenance mode. It stays for backward compatibility with existing models and gets bug fixes, but new features and ongoing development target EF Core only.
    - Assembly import now supports EF6 and EF Core 6 through 11. The EF Core 5 importer is removed: EF Core 5 left support in May 2022 and its importer shipped packages with known vulnerabilities, including a critical System.Drawing.Common advisory. Importing an EF Core 5 or older assembly now explains that EF Core 6 or later is needed. Code generation for every EF version, including EF Core 2, 3 and 5, is unchanged, and entity classes can still be imported from C# source.
    - The EF6 importer runs on .NET 10 instead of .NET Core 3.1, which left support in December 2022, and uses EntityFramework 6.5.2. It no longer bundles StreamJsonRpc, MessagePack or System.Data.SqlClient 4.8.1, which had known vulnerabilities.
