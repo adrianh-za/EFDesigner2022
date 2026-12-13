@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <EfCoreVersion>5.0.17</EfCoreVersion>
-    <BundleSqlServerProvider>true</BundleSqlServerProvider>
-  </PropertyGroup>
-
-  <Import Project="..\EFCoreParser\EFCoreParser.props" />
-</Project>

@@ -97,14 +97,14 @@ way to do this is to have them all available either in the same directory or in 
 
 If the designer runs into any roadblocks, you'll see an error message and the import will abort.
 
-The designer can handle assemblies that are:
+The designer can handle assemblies that contain:
 
- - .NET Core with EFCore `DbContext`
- - .NET Framework with EFCore `DbContext`, and
- - .NET Framework with EF6 `DBContext`
+ - an EF6 `DbContext`, built for .NET Framework or for .NET. The context needs a constructor that takes one string
+   (a connection string or name). The model is read without connecting to a database.
+ - an EF Core 6, 7, 8, 9, 10 or 11 `DbContext`.
 
-As of this writing, .NET Core with EF6 `DbContext` isn't possible, but that's anticipated to change with .NET Core 3.0
-and, when it does, look for an update that supports that combination as well.
+Assemblies built on EF Core 5 or earlier can't be imported. Code generation still supports those versions, and you can
+import their entity classes from C# source files instead.
 
 When adding classes, you'll see behavior similar to dropping source files: properties in existing classes with the same
 name and namespace will be replaced. But here, associations will be replaced as well. The thought is that, since you're working

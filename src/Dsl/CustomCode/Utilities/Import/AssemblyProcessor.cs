@@ -52,7 +52,15 @@ namespace Sawczyn.EFDesigner.EFModel
             string logFilename = Path.ChangeExtension(outputFilename, "log");
             StatusDisplay.Show("Detecting .NET and EF versions");
 
-            KeyValuePair<string, string>[] parsers = OrderParsers(DetectEFVersion(inputFile)).ToArray();
+            string detectedVersion = DetectEFVersion(inputFile);
+            string unsupported = GetUnsupportedVersionMessage(detectedVersion);
+            if (unsupported != null)
+            {
+               ErrorDisplay.Show(Store, unsupported);
+               return false;
+            }
+
+            KeyValuePair<string, string>[] parsers = OrderParsers(detectedVersion).ToArray();
 
             Dictionary<string, bool> contexts = new Dictionary<string, bool>();
 
@@ -83,7 +91,6 @@ namespace Sawczyn.EFDesigner.EFModel
       private static readonly KeyValuePair<string, string>[] Parsers =
       {
          new KeyValuePair<string, string>("EF 6", @"Parsers\EF6Parser.exe"),
-         new KeyValuePair<string, string>("EF Core 5", @"Parsers\EFCore5Parser.exe"),
          new KeyValuePair<string, string>("EF Core 6", @"Parsers\EFCore6Parser.exe"),
          new KeyValuePair<string, string>("EF Core 7", @"Parsers\EFCore7Parser.exe"),
          new KeyValuePair<string, string>("EF Core 8", @"Parsers\EFCore8Parser.exe"),
@@ -119,6 +126,30 @@ namespace Sawczyn.EFDesigner.EFModel
          }
 
          return null;
+      }
+
+      /// <summary>
+      /// The oldest EF Core major version that has an assembly importer.
+      /// </summary>
+      public const int OldestImportableEFCoreVersion = 6;
+
+      /// <summary>
+      /// Explains why an assembly built on an EF Core version older than <see cref="OldestImportableEFCoreVersion"/> can't be imported.
+      /// </summary>
+      /// <param name="detectedVersion">The value from <see cref="DetectEFVersion"/>, or null.</param>
+      /// <returns>The message to show, or null if the version can be imported or wasn't detected.</returns>
+      public static string GetUnsupportedVersionMessage(string detectedVersion)
+      {
+         const string prefix = "EF Core ";
+
+         if (detectedVersion == null
+          || !detectedVersion.StartsWith(prefix, StringComparison.Ordinal)
+          || !int.TryParse(detectedVersion.Substring(prefix.Length), out int major)
+          || major >= OldestImportableEFCoreVersion)
+            return null;
+
+         return $"Importing compiled assemblies needs EF Core {OldestImportableEFCoreVersion} or later, but this assembly uses {detectedVersion}. "
+              + "Code generation still supports that version, and you can import the entity classes from C# source files instead.";
       }
 
       /// <summary>

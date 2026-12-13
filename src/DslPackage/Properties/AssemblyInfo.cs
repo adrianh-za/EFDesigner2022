@@ -22,8 +22,8 @@ using Sawczyn.EFDesigner.EFModel;
 [assembly : AssemblyCulture("")]
 [assembly : NeutralResourcesLanguage("en")]
 
-[assembly : AssemblyVersion("4.2.9.3")]
-[assembly : AssemblyFileVersion("4.2.9.3")]
+[assembly : AssemblyVersion("4.2.9.4")]
+[assembly : AssemblyFileVersion("4.2.9.4")]
 [assembly : ComVisible(false)]
 [assembly : CLSCompliant(false)]
 [assembly : ReliabilityContract(Consistency.MayCorruptProcess, Cer.None)]

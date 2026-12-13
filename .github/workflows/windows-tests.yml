@@ -56,9 +56,13 @@ jobs:
           name: dsl-test-results
           path: TestResults/*.trx
 
-      - name: Publish the EF Core parsers and build the import fixtures
+      # The parser projects treat NuGet audit warnings (NU1901-NU1904) as errors, so a known-vulnerable package in
+      # anything a parser ships fails these publishes.
+      - name: Publish the EF6 and EF Core parsers and build the import fixtures
         shell: pwsh
         run: |
+          dotnet publish src/Utilities/EF6Parser/EF6Parser.csproj --configuration Release --self-contained
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($version in 6, 7, 8, 9, 10, 11) {
             $parser = "EFCore${version}Parser"
             dotnet publish "src/Utilities/$parser/$parser.csproj" --configuration Release --runtime win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
@@ -71,7 +75,9 @@ jobs:
           dotnet build src/Testing/EFCoreImport.Legacy/EFCoreImport.Legacy.csproj --configuration Release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet build src/Testing/EFCoreImport.SqlServer/EFCoreImport.SqlServer.csproj --configuration Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build src/Testing/EF6Import/EF6Import.csproj --configuration Release
 
-      - name: Verify EF Core 6 to 11 import and the SQLite sample
+      - name: Verify EF6 and EF Core 6 to 11 import and the SQLite sample
         shell: pwsh
         run: ./.github/scripts/Test-EFCoreImport.ps1
