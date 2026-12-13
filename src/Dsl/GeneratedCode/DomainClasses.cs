@@ -1301,6 +1301,95 @@ namespace Sawczyn.EFDesigner.EFModel
 		}
 
 		#endregion
+		#region EnforceRequiredRelationships domain property code
+		
+		/// <summary>
+		/// EnforceRequiredRelationships domain property Id.
+		/// </summary>
+		public static readonly global::System.Guid EnforceRequiredRelationshipsDomainPropertyId = new global::System.Guid(0x7592474d, 0x6217, 0x455b, 0xa1, 0xc7, 0x7a, 0xea, 0x8e, 0x94, 0xa8, 0xee);
+		
+		/// <summary>
+		/// Storage for EnforceRequiredRelationships
+		/// </summary>
+		private global::System.Boolean enforceRequiredRelationshipsPropertyStorage = false;
+		
+		/// <summary>
+		/// Gets or sets the value of EnforceRequiredRelationships domain property.
+		/// If true, a one-to-one association whose principal end is required (1) generates a required, non-nullable foreign key. With the delete action left at Default, deleting the principal is blocked (NoAction) rather than cascaded. New models turn this on. Models from earlier versions keep their existing mappings until it is turned on, which needs a migration.
+		/// </summary>
+		[DslDesign::DisplayNameResource("Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredRelationships.DisplayName", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[DslDesign::CategoryResource("Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredRelationships.Category", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredRelationships.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[global::System.ComponentModel.DefaultValue(false)]
+		[DslModeling::DomainObjectId("7592474d-6217-455b-a1c7-7aea8e94a8ee")]
+		public global::System.Boolean EnforceRequiredRelationships
+		{
+			[global::System.Diagnostics.DebuggerStepThrough]
+			get
+			{
+				return enforceRequiredRelationshipsPropertyStorage;
+			}
+			[global::System.Diagnostics.DebuggerStepThrough]
+			set
+			{
+				EnforceRequiredRelationshipsPropertyHandler.Instance.SetValue(this, value);
+			}
+		}
+		/// <summary>
+		/// Value handler for the ModelRoot.EnforceRequiredRelationships domain property.
+		/// </summary>
+		internal sealed partial class EnforceRequiredRelationshipsPropertyHandler : DslModeling::DomainPropertyValueHandler<ModelRoot, global::System.Boolean>
+		{
+			private EnforceRequiredRelationshipsPropertyHandler() { }
+		
+			/// <summary>
+			/// Gets the singleton instance of the ModelRoot.EnforceRequiredRelationships domain property value handler.
+			/// </summary>
+			public static readonly EnforceRequiredRelationshipsPropertyHandler Instance = new EnforceRequiredRelationshipsPropertyHandler();
+		
+			/// <summary>
+			/// Gets the Id of the ModelRoot.EnforceRequiredRelationships domain property.
+			/// </summary>
+			public sealed override global::System.Guid DomainPropertyId
+			{
+				[global::System.Diagnostics.DebuggerStepThrough]
+				get
+				{
+					return EnforceRequiredRelationshipsDomainPropertyId;
+				}
+			}
+			
+			/// <summary>
+			/// Gets a strongly-typed value of the property on specified element.
+			/// </summary>
+			/// <param name="element">Element which owns the property.</param>
+			/// <returns>Property value.</returns>
+			public override sealed global::System.Boolean GetValue(ModelRoot element)
+			{
+				if (element == null) throw new global::System.ArgumentNullException("element");
+				return element.enforceRequiredRelationshipsPropertyStorage;
+			}
+		
+			/// <summary>
+			/// Sets property value on an element.
+			/// </summary>
+			/// <param name="element">Element which owns the property.</param>
+			/// <param name="newValue">New property value.</param>
+			public override sealed void SetValue(ModelRoot element, global::System.Boolean newValue)
+			{
+				if (element == null) throw new global::System.ArgumentNullException("element");
+		
+				global::System.Boolean oldValue = GetValue(element);
+				if (newValue != oldValue)
+				{
+					ValueChanging(element, oldValue, newValue);
+					element.enforceRequiredRelationshipsPropertyStorage = newValue;
+					ValueChanged(element, oldValue, newValue);
+				}
+			}
+		}
+		
+		#endregion
 		#region EntityFrameworkVersion domain property code
 		
 		/// <summary>
@@ -15203,6 +15292,6 @@ namespace Sawczyn.EFDesigner.EFModel
    /// </summary>
    partial class ModelRoot
    {
-      public const string DSLVersion = "4.2.9.1";
+      public const string DSLVersion = "4.2.9.2";
    }
 }

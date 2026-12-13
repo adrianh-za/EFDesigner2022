@@ -88,5 +88,38 @@ so that you can modify not just the output generating via the T4 templates, but 
 Microsoft has a nice writeup on how to [write MEF extensions](https://docs.microsoft.com/en-us/visualstudio/modeling/extend-your-dsl-by-using-mef) 
 for domain-specific languages that applies not only to the designer but any Visual Studio DSL ... please see that documentation for details.
 
+### Line Endings in Generated Files
+
+The model's **Generated File Line Endings** property (CRLF by default) sets the line endings the templates
+write. Git can still change them: with `* text=auto` in `.gitattributes`, or `core.autocrlf` set, Git stores
+text files with LF and checks them out with the platform's line endings, so the bytes in your working tree
+may differ from what the designer wrote. If you need exact line endings in the working tree, add a rule for
+the generated files, for example `*.generated.cs text eol=lf`, to match the model setting.
+
+### Default Values
+
+For string and char properties, an **Initial Value** wrapped in quotes is used as the C# literal you typed,
+escapes included (`"tab\there"` is a tab). An unquoted value is plain text and is escaped for you, so
+`C:\temp` stays a backslash. `DateTime.UtcNow` and `DateTime.Now` also become a database default that matches
+the provider at run time (for example `SYSUTCDATETIME()` on SQL Server and `CURRENT_TIMESTAMP` on SQLite).
+
+### Required Relationships
+
+The model's **Enforce Required Relationships** property controls one-to-one associations whose principal end
+is required (multiplicity 1). When it's on, the dependent gets a required, non-nullable foreign key, so the
+database won't hold a dependent without its principal. If the association's delete action is left at Default,
+deleting the principal is blocked (`DeleteBehavior.NoAction`) instead of following EF Core's cascade default for
+required relationships. Set the delete action to Cascade to delete the dependent with its principal.
+
+New models turn the property on. Models saved by earlier versions of the designer don't have it, so they load
+with it off and keep generating the mappings they always have: an optional foreign key, and EF Core's default
+delete behavior for an optional relationship. Turning it on for an existing model changes the schema, so plan
+the migration first:
+
+- The foreign key columns become `NOT NULL`. The migration fails if any rows hold `NULL` in them; give those
+  rows a principal or remove them first.
+- Deleting a principal that still has a dependent fails unless its delete action is Cascade. Before, EF Core
+  set the dependent's foreign key to `NULL` when the dependent was loaded.
+
 ### Next Step 
 [Contributing](Development)

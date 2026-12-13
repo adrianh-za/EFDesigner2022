@@ -12,7 +12,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
    public partial class GeneratedTextTransformation
    {
       #region Template
-      // EFDesigner v4.2.9.1
+      // EFDesigner v4.2.9.2
       // Copyright (c) 2017-2023 Michael Sawczyn
       // https://github.com/msawczyn/EFDesigner
 
@@ -356,12 +356,72 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
             string value = modelAttribute.InitialValue;
             if (modelAttribute.PrimitiveType == "decimal")
             {
-               value = value.TrimEnd();
-               if (!value.EndsWith("m", StringComparison.OrdinalIgnoreCase))
+               value = value.Trim();
+               // Only a bare numeric literal takes the suffix: expressions such as decimal.Zero or 1m stay as written.
+               // The designer accepts the same numbers (ModelAttribute.IsValidDecimalInitialValue). Keep the two patterns in step.
+               if (System.Text.RegularExpressions.Regex.IsMatch(value, @"^[+-]?(\d+(_+\d+)*(\.\d+(_+\d+)*)?|\.\d+(_+\d+)*)([eE][+-]?\d+)?$"))
                   value += "m";
             }
 
             return value;
+         }
+
+         /// <summary>
+         /// Returns the C# expression for an attribute's initial value. A string or char value wrapped in quotes is
+         /// used as the C# literal the user wrote; an unquoted one is plain text and is escaped.
+         /// </summary>
+         /// <param name="modelAttribute">The attribute with a non-empty initial value.</param>
+         protected string GetInitialValueExpression(ModelAttribute modelAttribute)
+         {
+            string value = modelAttribute.InitialValue;
+
+            // PrimitiveType maps String to string but leaves Char as Char.
+            switch (modelAttribute.PrimitiveType?.ToLowerInvariant())
+            {
+               case "string":
+                  if (value.Trim() == "null")
+                     return "null";
+
+                  return QuotedLiteral(value, '"');
+
+               case "char":
+                  return QuotedLiteral(value, '\'');
+
+               default:
+                  return FullyQualified(GetInitialValueLiteral(modelAttribute));
+            }
+         }
+
+         private static string QuotedLiteral(string value, char quote)
+         {
+            string trimmed = value.Trim(' ');
+            if (trimmed.Length >= 2 && trimmed[0] == quote && trimmed[trimmed.Length - 1] == quote)
+               return trimmed;
+
+            System.Text.StringBuilder literal = new System.Text.StringBuilder().Append(quote);
+            // Trim only to recognise a quoted literal: spaces in plain text are part of the value.
+            foreach (char c in value)
+            {
+               switch (c)
+               {
+                  case '\\': literal.Append("\\\\"); break;
+                  case '"': literal.Append(quote == '"' ? "\\\"" : "\""); break;
+                  case '\'': literal.Append(quote == '\'' ? "\\'" : "'"); break;
+                  case '\0': literal.Append("\\0"); break;
+                  case '\r': literal.Append("\\r"); break;
+                  case '\n': literal.Append("\\n"); break;
+                  case '\t': literal.Append("\\t"); break;
+                  default:
+                     if (char.IsControl(c) || c == '\u2028' || c == '\u2029')
+                        literal.Append("\\u").Append(((int)c).ToString("x4"));
+                     else
+                        literal.Append(c);
+
+                     break;
+               }
+            }
+
+            return literal.Append(quote).ToString();
          }
 
          /// <summary>
@@ -621,22 +681,13 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                                                               && !string.IsNullOrEmpty(x.InitialValue))
                                                      .Select(x =>
                                                              {
-                                                                string quote = x.PrimitiveType == "string"
-                                                                                  ? "\""
-                                                                                  : x.PrimitiveType == "char"
-                                                                                     ? "'"
-                                                                                     : string.Empty;
-
-                                                                string initialValue = GetInitialValueLiteral(x);
-                                                                string value = FullyQualified(quote.Length > 0
-                                                                                                 ? initialValue.Trim(quote[0])
-                                                                                                 : initialValue);
+                                                                string value = GetInitialValueExpression(x);
 
                                                                 string name = x.ModelClass.ModelRoot.ReservedWords.Contains(x.Name.ToLower())
                                                                                  ? "@" + x.Name.ToLower()
                                                                                  : x.Name.ToLower();
 
-                                                                return $"{x.FQPrimitiveType} {name} = {quote}{value}{quote}";
+                                                                return $"{x.FQPrimitiveType} {name} = {value}";
                                                              }));
             }
 
@@ -1012,21 +1063,13 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                                                                                     && !string.IsNullOrEmpty(x.InitialValue)
                                                                                     && (x.InitialValue != "null")))
             {
-               string quote = modelAttribute.Type == "String"
-                                 ? "\""
-                                 : modelAttribute.Type == "Char"
-                                    ? "'"
-                                    : string.Empty;
-
-               string initialValue = GetInitialValueLiteral(modelAttribute);
+               string initialValue = GetInitialValueExpression(modelAttribute);
 
                string lhs = modelAttribute.AutoProperty || string.IsNullOrEmpty(modelAttribute.BackingFieldName)
                                ? modelAttribute.Name
                                : modelAttribute.BackingFieldName;
 
-               Output(quote.Length > 0
-                         ? $"this.{lhs} = {quote}{FullyQualified(initialValue.Trim(quote[0]))}{quote};"
-                         : $"this.{lhs} = {quote}{FullyQualified(initialValue)}{quote};");
+               Output($"this.{lhs} = {initialValue};");
             }
 
             foreach (NavigationProperty requiredNavigationProperty in requiredNavigationProperties)
@@ -1100,21 +1143,13 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                                                                                     && !string.IsNullOrEmpty(x.InitialValue)
                                                                                     && (x.InitialValue.Trim('"') != "null")))
             {
-               string quote = modelAttribute.Type == "String"
-                                 ? "\""
-                                 : modelAttribute.Type == "Char"
-                                    ? "'"
-                                    : string.Empty;
-
-               string initialValue = GetInitialValueLiteral(modelAttribute);
+               string initialValue = GetInitialValueExpression(modelAttribute);
 
                string lhs = modelAttribute.AutoProperty || string.IsNullOrEmpty(modelAttribute.BackingFieldName)
                                ? modelAttribute.Name
                                : modelAttribute.BackingFieldName;
 
-               Output(quote.Length == 1
-                         ? $"{lhs} = {quote}{FullyQualified(initialValue.Trim(quote[0]))}{quote};"
-                         : $"{lhs} = {quote}{FullyQualified(initialValue)}{quote};");
+               Output($"{lhs} = {initialValue};");
 
                ++lineCount;
             }
@@ -1461,15 +1496,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
 
                if (!string.IsNullOrEmpty(modelAttribute.InitialValue))
                {
-                  string quote = modelAttribute.PrimitiveType == "string"
-                                    ? "\""
-                                    : modelAttribute.PrimitiveType == "char"
-                                       ? "'"
-                                       : string.Empty;
-
-                  string initialValue = GetInitialValueLiteral(modelAttribute);
-
-                  segments.Add($"Default value = {quote}{FullyQualified(initialValue.Trim('"'))}{quote}");
+                  segments.Add($"Default value = {GetInitialValueExpression(modelAttribute)}");
                }
 
                string nullable = IsNullable(modelAttribute)

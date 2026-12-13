@@ -9,7 +9,7 @@ using (store.TransactionManager.BeginTransaction("Create default-value fixture")
    ModelRoot = new ModelRoot(store)
    {
       EntityFrameworkVersion = EFVersion.EFCore,
-      EntityFrameworkPackageVersion = "11.0.1",
+      EntityFrameworkPackageVersion = PackageVersion(),
       EntityContainerName = "DefaultsContext",
       Namespace = "DefaultValues",
       EnumNamespace = "DefaultValues.Types",
@@ -34,6 +34,14 @@ using (store.TransactionManager.BeginTransaction("Create default-value fixture")
    AddAttribute(row, "EscapedText", "String", "fallback", "'a\"b\\c\r\nd'");
    AddAttribute(row, "SqlOnly", "Int32", databaseDefault: "43");
    AddAttribute(row, "Unconfigured", "Int32");
+   AddAttribute(row, "QuotedText", "String", "\"tab\\there\"");
+   AddAttribute(row, "PlainText", "String", "back\\slash \"quote\"");
+   AddAttribute(row, "EnumLikeText", "String", "Status.Active");
+   AddAttribute(row, "Apostrophe", "Char", "'");
+   AddAttribute(row, "Ratio", "Decimal", "decimal.One");
+   AddAttribute(row, "LocalCreatedAt", "DateTime", "DateTime.Now");
+   AddAttribute(row, "PaddedText", "String", " padded ");
+   AddAttribute(row, "Space", "Char", " ");
 
    var manager = new FixtureFileManager(Host, GenerationEnvironment, Host.ResolveParameterValue("", "", "OutputDirectory"));
    GenerateEFCore(manager, ModelRoot);
@@ -60,6 +68,14 @@ AssertSql(nameof(DefaultRow.Priority), "42");
 AssertSql(nameof(DefaultRow.EscapedText), "'a\"b\\c\r\nd'");
 AssertSql(nameof(DefaultRow.SqlOnly), "43");
 AssertSql(nameof(DefaultRow.Unconfigured), null);
+AssertLiteral(nameof(DefaultRow.QuotedText), "tab\there");
+AssertLiteral(nameof(DefaultRow.PlainText), "back\\slash \"quote\"");
+AssertLiteral(nameof(DefaultRow.EnumLikeText), "Status.Active");
+AssertLiteral(nameof(DefaultRow.Apostrophe), '\'');
+AssertLiteral(nameof(DefaultRow.Ratio), 1m);
+AssertSql(nameof(DefaultRow.LocalCreatedAt), "(datetime('now', 'localtime'))");
+AssertLiteral(nameof(DefaultRow.PaddedText), " padded ");
+AssertLiteral(nameof(DefaultRow.Space), ' ');
 
 db.Database.OpenConnection();
 db.Database.EnsureCreated();
@@ -89,6 +105,13 @@ void AssertSql(string name, string? expected)
 <#@ include file="EFDesigner.ttinclude" once="true" #>
 <#+
 public ModelRoot ModelRoot { get; private set; }
+
+// The CI matrix passes the EF Core version the generated code is compiled against.
+private string PackageVersion()
+{
+   string version = Host.ResolveParameterValue("", "", "EFPackageVersion");
+   return string.IsNullOrEmpty(version) ? "11.0.1" : version;
+}
 
 private static void AddAttribute(ModelClass row, string name, string type, string initialValue = "", string databaseDefault = "")
 {

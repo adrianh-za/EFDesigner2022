@@ -4,10 +4,9 @@ using System.Linq;
 using System.Reflection;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata;
-
-using EFCore8Parser;
 
 using Newtonsoft.Json;
 
@@ -47,10 +46,45 @@ namespace EFCoreParser
 
          Type contextType = matches[0];
          log.Info($"Using contextType = {contextType.FullName}");
-         dbContext = CreateContext(contextType);
+         dbContext = CreateFromDesignTimeFactory(contextType) ?? CreateContext(contextType);
       }
 
-      private static DbContext CreateContext(Type contextType)
+      /// <summary>
+      /// Uses the application's IDesignTimeDbContextFactory, as the EF Core tools do, so the import sees the real provider.
+      /// </summary>
+      private DbContext CreateFromDesignTimeFactory(Type contextType)
+      {
+         Type factoryInterface = typeof(IDesignTimeDbContextFactory<>).MakeGenericType(contextType);
+         // EF's design-time tools also find internal factories, so search every loadable type.
+         Type[] types;
+         try
+         {
+            types = contextType.Assembly.GetTypes();
+         }
+         catch (ReflectionTypeLoadException ex)
+         {
+            types = ex.Types.Where(t => t != null).ToArray();
+         }
+
+         Type factoryType = types.FirstOrDefault(t => !t.IsAbstract && factoryInterface.IsAssignableFrom(t) && t.GetConstructor(Type.EmptyTypes) != null);
+         if (factoryType == null)
+            return null;
+
+         try
+         {
+            log.Info($"Using design-time factory {factoryType.FullName}");
+            object factory = Activator.CreateInstance(factoryType);
+            return (DbContext)factoryInterface.GetMethod(nameof(IDesignTimeDbContextFactory<DbContext>.CreateDbContext))
+                                              .Invoke(factory, new object[] { Array.Empty<string>() });
+         }
+         catch (Exception ex)
+         {
+            log.Warn($"Design-time factory {factoryType.FullName} failed, so the context is created directly: {(ex as TargetInvocationException)?.InnerException?.Message ?? ex.Message}");
+            return null;
+         }
+      }
+
+      private DbContext CreateContext(Type contextType)
       {
          Type optionsType = typeof(DbContextOptions<>).MakeGenericType(contextType);
          ConstructorInfo constructor = contextType.GetConstructor(new[] { optionsType });
@@ -83,6 +117,9 @@ namespace EFCoreParser
          }
 
          context.Dispose();
+         log.Warn($"{contextType.Name} has no database provider configured, so it is imported with the InMemory provider. "
+                + "Relational details such as table names, column names and default SQL may be missing. "
+                + "Configure a provider in OnConfiguring or add an IDesignTimeDbContextFactory to import them.");
          return (DbContext)constructor.Invoke(new object[] { builder.UseInMemoryDatabase("EFDesignerImport").Options });
       }
 

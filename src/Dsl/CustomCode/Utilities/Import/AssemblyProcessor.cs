@@ -52,17 +52,7 @@ namespace Sawczyn.EFDesigner.EFModel
             string logFilename = Path.ChangeExtension(outputFilename, "log");
             StatusDisplay.Show("Detecting .NET and EF versions");
 
-            KeyValuePair<string, string>[] parsers =
-            {
-               new KeyValuePair<string, string>("EF 6", @"Parsers\EF6Parser.exe"),
-               new KeyValuePair<string, string>("EF Core 5", @"Parsers\EFCore5Parser.exe"),
-               new KeyValuePair<string, string>("EF Core 6", @"Parsers\EFCore6Parser.exe"),
-               new KeyValuePair<string, string>("EF Core 7", @"Parsers\EFCore7Parser.exe"),
-               new KeyValuePair<string, string>("EF Core 8", @"Parsers\EFCore8Parser.exe"),
-               new KeyValuePair<string, string>("EF Core 9", @"Parsers\EFCore9Parser.exe"),
-               new KeyValuePair<string, string>("EF Core 10", @"Parsers\EFCore10Parser.exe"),
-               new KeyValuePair<string, string>("EF Core 11", @"Parsers\EFCore11Parser.exe")
-            };
+            KeyValuePair<string, string>[] parsers = OrderParsers(DetectEFVersion(inputFile)).ToArray();
 
             Dictionary<string, bool> contexts = new Dictionary<string, bool>();
 
@@ -88,6 +78,62 @@ namespace Sawczyn.EFDesigner.EFModel
          {
             StatusDisplay.Show("Ready");
          }
+      }
+
+      private static readonly KeyValuePair<string, string>[] Parsers =
+      {
+         new KeyValuePair<string, string>("EF 6", @"Parsers\EF6Parser.exe"),
+         new KeyValuePair<string, string>("EF Core 5", @"Parsers\EFCore5Parser.exe"),
+         new KeyValuePair<string, string>("EF Core 6", @"Parsers\EFCore6Parser.exe"),
+         new KeyValuePair<string, string>("EF Core 7", @"Parsers\EFCore7Parser.exe"),
+         new KeyValuePair<string, string>("EF Core 8", @"Parsers\EFCore8Parser.exe"),
+         new KeyValuePair<string, string>("EF Core 9", @"Parsers\EFCore9Parser.exe"),
+         new KeyValuePair<string, string>("EF Core 10", @"Parsers\EFCore10Parser.exe"),
+         new KeyValuePair<string, string>("EF Core 11", @"Parsers\EFCore11Parser.exe")
+      };
+
+      /// <summary>
+      /// Reads the EF version from the Entity Framework assembly next to the input file, without loading it.
+      /// </summary>
+      /// <param name="inputFile">The assembly being imported.</param>
+      /// <returns>"EF 6" or "EF Core N", or null if no EF assembly sits beside the input.</returns>
+      public static string DetectEFVersion(string inputFile)
+      {
+         try
+         {
+            string directory = Path.GetDirectoryName(Path.GetFullPath(inputFile.Trim('"')));
+            if (directory == null)
+               return null;
+
+            string efCore = Path.Combine(directory, "Microsoft.EntityFrameworkCore.dll");
+            if (File.Exists(efCore))
+               return $"EF Core {AssemblyName.GetAssemblyName(efCore).Version.Major}";
+
+            string ef6 = Path.Combine(directory, "EntityFramework.dll");
+            if (File.Exists(ef6) && AssemblyName.GetAssemblyName(ef6).Version.Major == 6)
+               return "EF 6";
+         }
+         catch (Exception ex) when (ex is IOException || ex is BadImageFormatException || ex is ArgumentException || ex is UnauthorizedAccessException)
+         {
+            Debug.WriteLine(ex.ToString());
+         }
+
+         return null;
+      }
+
+      /// <summary>
+      /// Returns the parsers to try, with the one matching the detected EF version first.
+      /// </summary>
+      /// <param name="detectedVersion">The value from <see cref="DetectEFVersion"/>, or null.</param>
+      public static IEnumerable<KeyValuePair<string, string>> OrderParsers(string detectedVersion)
+      {
+         // Newest first: a guess wrong by one major version fails fast on the parsers' version check.
+         IEnumerable<KeyValuePair<string, string>> fallback = Parsers.Reverse();
+         KeyValuePair<string, string> match = Parsers.FirstOrDefault(parser => parser.Key == detectedVersion);
+
+         return match.Key == null
+                   ? fallback
+                   : new[] { match }.Concat(fallback.Where(parser => parser.Key != match.Key));
       }
 
       private Multiplicity ConvertMultiplicity(ParsingModels.Multiplicity data)
@@ -216,7 +262,14 @@ namespace Sawczyn.EFDesigner.EFModel
             int parseResult = TryParseAssembly(assemblyPath, parserPath, outputFilename, contextName);
 
             if (parseResult == 0)
+            {
+               // The parser overwrites the log on each run, so these warnings belong to the successful import.
+               if (File.Exists(logFilename))
+                  foreach (string logEntry in File.ReadAllLines(logFilename).Where(entry => entry.Contains("[WARN]")))
+                     WarningDisplay.Show(logEntry.Substring(logEntry.IndexOf("[WARN]", StringComparison.Ordinal) + 6).Trim());
+
                return DoProcessing(outputFilename, out newElements);
+            }
 
             if (parseResult == 6 && !contexts.Any() && File.Exists(logFilename))
             {

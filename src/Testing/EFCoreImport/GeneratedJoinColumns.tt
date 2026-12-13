@@ -1,0 +1,124 @@
+<#@ template language="C#" hostspecific="true" #>
+<#@ output extension=".cs" #>
+<#@ import namespace="Microsoft.VisualStudio.Modeling" #>
+<#@ import namespace="Sawczyn.EFDesigner.EFModel" #>
+<#
+using (var store = new Store(typeof(EFModelDomainModel)))
+using (store.TransactionManager.BeginTransaction("Create join column fixture"))
+{
+   ModelRoot = new ModelRoot(store)
+   {
+      EntityFrameworkVersion = EFVersion.EFCore,
+      EntityFrameworkPackageVersion = PackageVersion(),
+      EntityContainerName = "JoinColumnsContext",
+      Namespace = "JoinColumns.Model",
+      LazyLoadingEnabled = false,
+      GenerateDbContextFactory = false
+   };
+
+   // One end named, the other left blank: the blank end keeps its generated name, which differs from the named end.
+   AddJoin(AddEntity("Account"), AddEntity("AccountSettings"), "Settings", null, "AccountSettingsLinks", "account_ref", null);
+   AddJoin(AddEntity("Team"), AddEntity("Member"), "Members", null, "TeamMembers", null, "member_ref");
+   AddJoin(AddEntity("Course"), AddEntity("Student"), "Students", "Courses", "CourseStudents", "course_ref", null);
+   // A key that already starts with the class name keeps its name, as in EF Core (BookId, not BookBookId).
+   AddJoin(AddEntity("Book", "BookId"), AddEntity("Genre"), "Genres", null, "BookGenres", null, "genre_ref");
+
+   var manager = new FixtureFileManager(Host, GenerationEnvironment, Host.ResolveParameterValue("", "", "OutputDirectory"));
+   GenerateEFCore(manager, ModelRoot);
+   manager.Process(true);
+}
+#>
+#nullable enable
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using JoinColumns.Model;
+
+var options = new DbContextOptionsBuilder<JoinColumnsContext>().UseSqlite("Data Source=:memory:").Options;
+using var db = new JoinColumnsContext(options);
+
+AssertJoin(typeof(Account), nameof(Account.Settings), typeof(AccountSettings), "account_ref", "SettingsId");
+AssertJoin(typeof(Team), nameof(Team.Members), typeof(Member), "TeamId", "member_ref");
+AssertJoin(typeof(Course), nameof(Course.Students), typeof(Student), "course_ref", "Student_Id");
+AssertJoin(typeof(Book), nameof(Book.Genres), typeof(Genre), "BookId", "genre_ref");
+
+// Arbitrary pairs of IDs must be storable: two accounts sharing one settings row, and one account with two.
+db.Database.OpenConnection();
+db.Database.EnsureCreated();
+var shared = new AccountSettings();
+db.Add(new Account { Settings = { shared, new AccountSettings() } });
+db.Add(new Account { Settings = { shared } });
+db.SaveChanges();
+db.ChangeTracker.Clear();
+if (db.Set<Account>().SelectMany(a => a.Settings).Count() != 3)
+   throw new InvalidOperationException("The Account/AccountSettings join did not store three distinct links.");
+
+Console.WriteLine("Generated many-to-many joins keep a named end and a blank end in separate columns.");
+
+void AssertJoin(Type source, string navigationName, Type target, string sourceColumn, string targetColumn)
+{
+   var navigation = db.Model.FindEntityType(source)!.FindSkipNavigation(navigationName)
+                    ?? throw new InvalidOperationException($"{source.Name}.{navigationName} is not a many-to-many.");
+   var join = navigation.JoinEntityType;
+   string ForeignKeyColumns(Type principal) => string.Join(",", join.GetForeignKeys()
+                                                                   .Where(fk => fk.PrincipalEntityType.ClrType == principal)
+                                                                   .SelectMany(fk => fk.Properties)
+                                                                   .Select(p => p.GetColumnName()));
+
+   string key = string.Join(",", join.FindPrimaryKey()!.Properties.Select(p => p.GetColumnName()).OrderBy(c => c, StringComparer.Ordinal));
+   string expectedKey = string.Join(",", new[] { sourceColumn, targetColumn }.OrderBy(c => c, StringComparer.Ordinal));
+   if (ForeignKeyColumns(source) != sourceColumn || ForeignKeyColumns(target) != targetColumn || key != expectedKey)
+      throw new InvalidOperationException($"{source.Name}.{navigationName}: the join should key on {expectedKey} with foreign keys {sourceColumn} to {source.Name} and {targetColumn} to {target.Name}. "
+                                        + $"It keys on {key} with foreign keys {ForeignKeyColumns(source)} and {ForeignKeyColumns(target)}.");
+}
+<#@ include file="EFDesigner.ttinclude" once="true" #>
+<#+
+public ModelRoot ModelRoot { get; private set; }
+
+// The CI matrix passes the EF Core version the generated code is compiled against.
+private string PackageVersion()
+{
+   string version = Host.ResolveParameterValue("", "", "EFPackageVersion");
+   return string.IsNullOrEmpty(version) ? "11.0.1" : version;
+}
+
+private ModelClass AddEntity(string name, string key = "Id")
+{
+   var entity = new ModelClass(ModelRoot.Store) { Name = name };
+   ModelRoot.Classes.Add(entity);
+   entity.Attributes.Add(new ModelAttribute(ModelRoot.Store) { Name = key, Type = "Int32", IsIdentity = true, IdentityType = IdentityType.AutoGenerated });
+   return entity;
+}
+
+private void AddJoin(ModelClass source, ModelClass target, string targetProperty, string sourceProperty, string table, string sourceColumns, string targetColumns)
+{
+   Association association = sourceProperty == null
+                                ? (Association)new UnidirectionalAssociation(source, target)
+                                : new BidirectionalAssociation(source, target) { SourcePropertyName = sourceProperty };
+   association.SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany;
+   association.TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany;
+   association.TargetPropertyName = targetProperty;
+   association.JoinTableName = table;
+   association.SourceFKColumnName = sourceColumns;
+   association.TargetFKColumnName = targetColumns;
+
+   // The designer refuses a name that collides with the other end's generated name; so does this fixture.
+   foreach (bool sourceEnd in new[] { true, false })
+   {
+      string[] mine = association.GetEffectiveJoinColumnNames(sourceEnd);
+      string[] other = association.GetEffectiveJoinColumnNames(!sourceEnd);
+      if (mine.Intersect(other, StringComparer.OrdinalIgnoreCase).Any())
+         throw new InvalidOperationException($"{source.Name}.{targetProperty}: the join column names collide.");
+   }
+}
+
+private sealed class FixtureFileManager : Manager
+{
+   public FixtureFileManager(ITextTemplatingEngineHost host, StringBuilder template, string outputPath)
+      : base(host, template)
+   {
+      OutputPath = outputPath;
+   }
+
+   public override string OutputPath { get; }
+}
+#>

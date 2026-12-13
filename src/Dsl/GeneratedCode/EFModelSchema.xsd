@@ -173,6 +173,12 @@
             <xsd:documentation>Line endings to use in generated C# files</xsd:documentation>
           </xsd:annotation>
         </xsd:attribute>
+        <!-- Property: EnforceRequiredRelationships -->
+        <xsd:attribute name="enforceRequiredRelationships" type="xsd:boolean" >
+          <xsd:annotation>
+            <xsd:documentation>If true, a one-to-one association whose principal end is required (1) generates a required, non-nullable foreign key. With the delete action left at Default, deleting the principal is blocked (NoAction) rather than cascaded. New models turn this on. Models from earlier versions keep their existing mappings until it is turned on, which needs a migration.</xsd:documentation>
+          </xsd:annotation>
+        </xsd:attribute>
         <!-- Property: EntityFrameworkVersion -->
         <xsd:attribute name="entityFrameworkVersion" type="EFVersion" >
           <xsd:annotation>

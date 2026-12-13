@@ -1,8 +1,12 @@
-cd src
-"C:\Program Files\Microsoft Visual Studio\2022\Professional\Common7\IDE\VSIXInstaller.exe" /q /u:"56bbe1ba-aaee-4883-848f-e3c8656f8db2"
-del "..\dist\Sawczyn.EFDesigner.EFModel.DslPackage.vsix"
-REM msbuild efdesigner.sln /t:Rebuild /p:Configuration=Debug
-"C:\Program Files\Microsoft Visual Studio\2022\Professional\MSBuild\Current\Bin\MSBuild.exe" EFDesigner2022.sln /t:Rebuild /p:Configuration=Release
-copy /Y "DslPackage\bin\Release\Sawczyn.EFDesigner.EFModel.DslPackage.vsix" ..\dist
-"C:\Program Files\Microsoft Visual Studio\2022\Professional\Common7\IDE\VSIXInstaller.exe" /q "..\dist\Sawczyn.EFDesigner.EFModel.DslPackage.vsix"
-cd ..
+@echo off
+setlocal
+rem Rebuilds the Release VSIX with the latest Visual Studio 2022 or 2026, then reinstalls it with reload.cmd.
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+for /f "usebackq delims=" %%i in (`"%VSWHERE%" -latest -prerelease -version [17.0^,19.0^) -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe`) do set "MSBUILD=%%i"
+if not defined MSBUILD (
+   echo MSBuild from Visual Studio 2022 or 2026 was not found.
+   exit /b 1
+)
+"%MSBUILD%" "%~dp0src\EFDesigner2022.sln" /restore /t:Rebuild /p:Configuration=Release "/p:Platform=Any CPU" /p:DeployExtension=false /nologo /verbosity:minimal
+if errorlevel 1 exit /b 1
+call "%~dp0reload.cmd"

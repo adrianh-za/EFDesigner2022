@@ -22,7 +22,7 @@
 #><#@ import namespace="System.Data.Entity.Design.PluralizationServices"
 #><#@ import namespace="Microsoft.VisualStudio.TextTemplating"
 #><#+
-      // EFDesigner v4.2.9.1
+      // EFDesigner v4.2.9.2
       // Copyright (c) 2017-2023 Michael Sawczyn
       // https://github.com/msawczyn/EFDesigner
 
@@ -531,6 +531,7 @@
 
                List<string> segments = new List<string>();
                bool required = false;
+               bool enforcedOneToOne = false;
 
                segments.Add($"modelBuilder.Entity<{modelClass.FullName}>()");
 
@@ -582,9 +583,11 @@
 
                      foreignKeys = GetForeignKeys(association, foreignKeyColumns).Select(x => x.Trim('"')).Select(x => $"\"{x}\"").ToArray();
                      if (foreignKeys.Length > 0)
-                        segments.Add($"HasForeignKey({string.Join(", ", foreignKeys)})");
+                        segments.Add(BidirectionalForeignKey(association, foreignKeys));
 
                      required = modelClass == association.Principal;
+                     if (association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany && IsPrincipalRequired(association))
+                        enforcedOneToOne = required = true;
 
                      break;
 
@@ -593,15 +596,22 @@
 
                      foreignKeys = GetForeignKeys(association, foreignKeyColumns).Select(x => x.Trim('"')).Select(x => $"\"{x}\"").ToArray();
                      if (foreignKeys.Length > 0)
-                        segments.Add($"HasForeignKey({string.Join(", ", foreignKeys)})");
+                        segments.Add(BidirectionalForeignKey(association, foreignKeys));
+
+                     // In a one-to-one, a dependent that must have its principal gets a required foreign key.
+                     if (association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany && IsPrincipalRequired(association))
+                        enforcedOneToOne = required = true;
 
                      break;
                }
 
                WriteSourceDeleteBehavior(association, segments);
+               if (enforcedOneToOne)
+                  WriteRequiredOneToOneDeleteBehavior(association, true, segments);
 
                if (required
-                && ((association.SourceMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One)
+                && (enforcedOneToOne
+                 || (association.SourceMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One)
                  || (association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.One)))
                   segments.Add("IsRequired()");
 
@@ -1183,10 +1193,14 @@
                      if (foreignKeys.Length > 0)
                      {
                         if (association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.One || association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne)
-                           segments.Add($"HasForeignKey(\"{association.Dependent.Name}\", {string.Join(", ", foreignKeys)})");
+                           segments.Add($"HasForeignKey<{association.Dependent.FullName}>({string.Join(", ", foreignKeys)})");
                         else
                            segments.Add($"HasForeignKey({string.Join(", ", foreignKeys)})");
                      }
+
+                     // In a one-to-one, a dependent that must have its principal gets a required foreign key.
+                     if (association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany)
+                        required = IsPrincipalRequired(association);
 
                      break;
                }
@@ -1194,17 +1208,19 @@
                if (association.Dependent == association.Target)
                {
                   if (association.SourceDeleteAction == DeleteAction.None)
-                     segments.Add("OnDelete(DeleteBehavior.NoAction)");
+                     segments.Add($"OnDelete({NoActionDeleteBehavior})");
                   else if (association.SourceDeleteAction == DeleteAction.Cascade)
                      segments.Add("OnDelete(DeleteBehavior.Cascade)");
                }
                else if (association.Dependent == association.Source)
                {
                   if (association.TargetDeleteAction == DeleteAction.None)
-                     segments.Add("OnDelete(DeleteBehavior.NoAction)");
+                     segments.Add($"OnDelete({NoActionDeleteBehavior})");
                   else if (association.TargetDeleteAction == DeleteAction.Cascade)
                      segments.Add("OnDelete(DeleteBehavior.Cascade)");
                }
+
+               WriteRequiredOneToOneDeleteBehavior(association, required, segments);
 
                if (required)
                   segments.Add("IsRequired()");
@@ -1225,22 +1241,91 @@
                   Output(segments);
                }
 
-               if (foreignKeys.Length > 0 && !string.IsNullOrEmpty(association.TargetFKColumnName))
-               {
-                  string[] columns = association.TargetFKColumnName.Split(',');
-                  if (columns.Length == foreignKeys.Length)
-                     for (int i = 0; i < columns.Length; i++)
-                        Output($"modelBuilder.Entity<{association.Dependent.FullName}>().Property({foreignKeys[i]}).HasColumnName({QuoteColumnName(columns[i])});");
-               }
+               WriteForeignKeyColumnNames(association, foreignKeys, association.TargetFKColumnName, $"{association.Source.Name}.{association.TargetPropertyName}");
             }
+         }
+
+         /// <summary>
+         /// The delete behavior that leaves dependents alone. EF Core 2 has no NoAction, so it gets Restrict.
+         /// (The EF Core 3 and 5+ generators derive from the EF Core 2 one, so this checks the model's version.)
+         /// </summary>
+         protected string NoActionDeleteBehavior => modelRoot.EntityFrameworkPackageVersion != "Latest" && modelRoot.GetEntityFrameworkPackageVersionNum() < 3
+                                                       ? "DeleteBehavior.Restrict"
+                                                       : "DeleteBehavior.NoAction";
+
+         /// <summary>
+         /// True if the dependent of a one-to-one must have a principal, so its foreign key is required.
+         /// Models from earlier versions keep their optional foreign keys until EnforceRequiredRelationships is turned on.
+         /// </summary>
+         protected static bool IsPrincipalRequired(Association association)
+         {
+            if (association.Source?.ModelRoot?.EnforceRequiredRelationships != true)
+               return false;
+
+            Sawczyn.EFDesigner.EFModel.Multiplicity principalEnd = association.SourceRole == EndpointRole.Principal
+                                                                      ? association.SourceMultiplicity
+                                                                      : association.TargetMultiplicity;
+            return association.Dependent != null && principalEnd == Sawczyn.EFDesigner.EFModel.Multiplicity.One;
+         }
+
+         /// <summary>
+         /// EF Core cascades deletes on a required relationship by default. A required one-to-one whose delete action is
+         /// left at Default blocks deleting its principal instead, so making it required never deletes data silently.
+         /// </summary>
+         protected void WriteRequiredOneToOneDeleteBehavior(Association association, bool required, List<string> segments)
+         {
+            DeleteAction principalDeleteAction = association.SourceRole == EndpointRole.Principal
+                                                    ? association.SourceDeleteAction
+                                                    : association.TargetDeleteAction;
+
+            if (required
+             && association.SourceMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany
+             && association.TargetMultiplicity != Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany
+             && principalDeleteAction == DeleteAction.Default)
+               segments.Add($"OnDelete({NoActionDeleteBehavior})");
+         }
+
+         /// <summary>
+         /// Maps configured column names, in order, onto the foreign key properties of the dependent end.
+         /// </summary>
+         protected void WriteForeignKeyColumnNames(Association association, string[] foreignKeys, string columnNames, string displayName)
+         {
+            if (string.IsNullOrWhiteSpace(columnNames) || association.Dependent == null)
+               return;
+
+            string[] columns = columnNames.Split(',');
+            if (foreignKeys.Length == 0 || columns.Length != foreignKeys.Length)
+            {
+               host.Warning($"{displayName}: {columns.Length} foreign key column name(s) for {foreignKeys.Length} foreign key propert(ies). The column names were not applied.");
+               return;
+            }
+
+            for (int i = 0; i < columns.Length; i++)
+               Output($"modelBuilder.Entity<{association.Dependent.FullName}>().Property({foreignKeys[i]}).HasColumnName({QuoteColumnName(columns[i])});");
+         }
+
+         /// <summary>
+         /// Reference-to-reference mappings must name the dependent entity type in HasForeignKey.
+         /// </summary>
+         private static string BidirectionalForeignKey(Association association, string[] foreignKeys)
+         {
+            return association.TargetMultiplicity == Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany
+                      ? $"HasForeignKey({string.Join(", ", foreignKeys)})"
+                      : $"HasForeignKey<{association.Dependent.FullName}>({string.Join(", ", foreignKeys)})";
          }
 
          protected static string BuildManyToManyJoin(Association association, string tableName)
          {
-            string sourceKeys = JoinForeignKeyColumns(association.Source, association.SourceFKColumnName);
-            string targetKeys = JoinForeignKeyColumns(association.Target, association.TargetFKColumnName);
-            string sourceDeleteBehavior = JoinDeleteBehavior(association.SourceDeleteAction);
-            string targetDeleteBehavior = JoinDeleteBehavior(association.TargetDeleteAction);
+            // A blank end of a unidirectional join keeps the name EF Core gives it by convention
+            // ({navigation or class}{key}), so naming only one end doesn't rename the other.
+            // Bidirectional joins have always defaulted to {class}_{key}; keep that for existing databases.
+            // The designer validates these same names, so an entered name can't collide with a generated one.
+            string sourceKeys = string.Join(", ", association.GetEffectiveJoinColumnNames(true).Select(QuoteColumnName));
+            string targetKeys = string.Join(", ", association.GetEffectiveJoinColumnNames(false).Select(QuoteColumnName));
+            // Delete actions left over from a model the join no longer supports them in fall back to EF's default.
+            bool deleteActions = association.SupportsJoinDeleteActions();
+            string sourceDeleteBehavior = JoinDeleteBehavior(deleteActions ? association.SourceDeleteAction : DeleteAction.Default);
+            string targetDeleteBehavior = JoinDeleteBehavior(deleteActions ? association.TargetDeleteAction : DeleteAction.Default);
 
             return "UsingEntity<Dictionary<string, object>>("
                  + $"right => right.HasOne<{association.Target.FullName}>().WithMany().HasForeignKey({targetKeys}).OnDelete(DeleteBehavior.{targetDeleteBehavior}),"
@@ -1250,7 +1335,8 @@
 
          private static string BuildConventionManyToManyJoin(UnidirectionalAssociation association, string tableName)
          {
-            if (association.SourceDeleteAction == DeleteAction.Default && association.TargetDeleteAction == DeleteAction.Default)
+            if (!association.SupportsJoinDeleteActions()
+             || (association.SourceDeleteAction == DeleteAction.Default && association.TargetDeleteAction == DeleteAction.Default))
                return $"UsingEntity(x => x.ToTable(\"{tableName}\"))";
 
             // The skip navigations identify both existing foreign keys, including those of a self-join.
@@ -1269,13 +1355,6 @@
          private static string JoinDeleteBehavior(DeleteAction action)
          {
             return action == DeleteAction.None ? "NoAction" : "Cascade";
-         }
-
-         private static string JoinForeignKeyColumns(ModelClass principal, string columns)
-         {
-            return string.IsNullOrWhiteSpace(columns)
-                      ? string.Join(", ", principal.AllIdentityAttributes.Select(a => $"\"{principal.Name}_{a.Name}\""))
-                      : string.Join(", ", columns.Split(',').Select(QuoteColumnName));
          }
 
          private static string QuoteColumnName(string column)

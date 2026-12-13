@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Dsl xmlns:dm0="http://schemas.microsoft.com/VisualStudio/2008/DslTools/Core" dslVersion="1.0.0.0" Id="2f9962d2-544c-40e2-a4ba-a2babee17a5b" Description="Entity Framework visual editor for EF6, EFCore and beyond." Name="EFModel" DisplayName="Entity Framework Visual Editor" Namespace="Sawczyn.EFDesigner.EFModel" MajorVersion="4" MinorVersion="2" Build="9" Revision="1" ProductName="EFDesigner" CompanyName="Michael Sawczyn" PackageGuid="dd1c2ec0-b732-4b74-a591-4d78684bb231" PackageNamespace="Sawczyn.EFDesigner.EFModel" xmlns="http://schemas.microsoft.com/VisualStudio/2005/DslTools/DslDefinitionModel">
+<Dsl xmlns:dm0="http://schemas.microsoft.com/VisualStudio/2008/DslTools/Core" dslVersion="1.0.0.0" Id="2f9962d2-544c-40e2-a4ba-a2babee17a5b" Description="Entity Framework visual editor for EF6, EFCore and beyond." Name="EFModel" DisplayName="Entity Framework Visual Editor" Namespace="Sawczyn.EFDesigner.EFModel" MajorVersion="4" MinorVersion="2" Build="9" Revision="2" ProductName="EFDesigner" CompanyName="Michael Sawczyn" PackageGuid="dd1c2ec0-b732-4b74-a591-4d78684bb231" PackageNamespace="Sawczyn.EFDesigner.EFModel" xmlns="http://schemas.microsoft.com/VisualStudio/2005/DslTools/DslDefinitionModel">
   <Classes>
     <DomainClass Id="95532cb8-3452-4b09-a654-aeb2e2d0b3ad" Description="" Name="ModelRoot" DisplayName="Entity Model" Namespace="Sawczyn.EFDesigner.EFModel">
       <CustomTypeDescriptor>
@@ -103,6 +103,11 @@
         <DomainProperty Id="931c3c16-8dac-4d69-b96b-02363e46d7b7" Description="Line endings to use in generated C# files" Name="GeneratedFileLineEndings" DisplayName="Generated File Line Endings" DefaultValue="CRLF" Category="Code Generation">
           <Type>
             <DomainEnumerationMoniker Name="LineEndingStyle" />
+          </Type>
+        </DomainProperty>
+        <DomainProperty Id="7592474d-6217-455b-a1c7-7aea8e94a8ee" Description="If true, a one-to-one association whose principal end is required (1) generates a required, non-nullable foreign key. With the delete action left at Default, deleting the principal is blocked (NoAction) rather than cascaded. New models turn this on. Models from earlier versions keep their existing mappings until it is turned on, which needs a migration." Name="EnforceRequiredRelationships" DisplayName="Enforce Required Relationships" DefaultValue="false" Category="Code Generation">
+          <Type>
+            <ExternalTypeMoniker Name="/System/Boolean" />
           </Type>
         </DomainProperty>
         <DomainProperty Id="b4e314ff-3c4b-4e1e-8309-8d35dacdc19e" Description="Version of Entity Framework for validation and generated code" Name="EntityFrameworkVersion" DisplayName="Entity Framework Version" DefaultValue="EFCore" Category="Code Generation">
@@ -2419,6 +2424,9 @@
           </XmlPropertyData>
           <XmlPropertyData XmlName="generatedFileLineEndings">
             <DomainPropertyMoniker Name="ModelRoot/GeneratedFileLineEndings" />
+          </XmlPropertyData>
+          <XmlPropertyData XmlName="enforceRequiredRelationships">
+            <DomainPropertyMoniker Name="ModelRoot/EnforceRequiredRelationships" />
           </XmlPropertyData>
           <XmlPropertyData XmlName="entityFrameworkVersion">
             <DomainPropertyMoniker Name="ModelRoot/EntityFrameworkVersion" />

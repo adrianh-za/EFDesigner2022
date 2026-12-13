@@ -36,14 +36,18 @@ namespace EFCoreParser
                throw new FileNotFoundException("Can't find input assembly.", inputPath);
 
             // Default load context shares the parser's EF assemblies with the imported DbContext.
-            // The application's dependency graph supplies its provider and other dependencies.
+            // The application's dependency graph supplies its provider and other dependencies: from its build
+            // output, or, for a class library that doesn't copy its packages there, from the NuGet packages folders.
             AssemblyDependencyResolver resolver = new AssemblyDependencyResolver(inputPath);
+            PackageAssetResolver packages = PackageAssetResolver.Load(inputPath, log);
             string inputDirectory = Path.GetDirectoryName(inputPath);
             AssemblyLoadContext.Default.Resolving += (context, name) =>
             {
                string path = resolver.ResolveAssemblyToPath(name)
                              ?? Path.Combine(inputDirectory, $"{name.Name}.dll");
                if (!File.Exists(path))
+                  path = packages.ResolveAssembly(name.Name);
+               if (path == null)
                   return null;
 
                log.Debug($"Resolved {name.Name} to {path}");
@@ -51,7 +55,7 @@ namespace EFCoreParser
             };
             AssemblyLoadContext.Default.ResolvingUnmanagedDll += (_, name) =>
             {
-               string path = resolver.ResolveUnmanagedDllToPath(name);
+               string path = resolver.ResolveUnmanagedDllToPath(name) ?? packages.ResolveNativeLibrary(name);
                return path == null ? IntPtr.Zero : NativeLoad(path, log);
             };
 

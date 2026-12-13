@@ -1,61 +1,9 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EfCoreVersion>6.0.36</EfCoreVersion>
+    <BundleSqlServerProvider>true</BundleSqlServerProvider>
+  </PropertyGroup>
 
-   <PropertyGroup>
-      <OutputType>Exe</OutputType>
-      <TargetLatestRuntimePatch>true</TargetLatestRuntimePatch>
-      <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
-      <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-      <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-      <TargetFramework>net7.0</TargetFramework>
-      <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
-      <PublishSingleFile>true</PublishSingleFile>
-      <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>disable</Nullable>
-    <InvariantGlobalization>true</InvariantGlobalization>
-    <Trimming>none</Trimming>
-   </PropertyGroup>
-
-   <PropertyGroup Condition="'$(Configuration)'=='Debug'">
-      <DefineConstants>DEBUG;TRACE</DefineConstants>
-   </PropertyGroup>
-
-   <PropertyGroup Condition="'$(Configuration)'=='Release'">
-      <DefineConstants />
-   </PropertyGroup>
-
-   <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net7.0|AnyCPU'">
-     <NoWarn>1701;1702;IL3002;NETSDK1201</NoWarn>
-   </PropertyGroup>
-
-   <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net7.0|AnyCPU'">
-     <NoWarn>1701;1702;IL3002;NETSDK1201</NoWarn>
-   </PropertyGroup>
-
-   <ItemGroup>
-     <Compile Include="..\..\GlobalSuppressions.cs" Link="GlobalSuppressions.cs" />
-   </ItemGroup>
-
-   <ItemGroup>
-      <PackageReference Include="Microsoft.Data.SqlClient" Version="4.1.0" />
-      <PackageReference Include="Microsoft.Extensions.DependencyModel" Version="6.0.0" />
-      <PackageReference Include="Microsoft.VisualStudio.RpcContracts" Version="17.3.19" />
-      <PackageReference Include="Microsoft.VisualStudio.Threading" Version="17.3.44" />
-      <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
-      <PackageReference Include="Microsoft.EntityFrameworkCore" Version="6.0.6" />
-      <PackageReference Include="Microsoft.EntityFrameworkCore.Abstractions" Version="6.0.6" />
-      <PackageReference Include="Microsoft.EntityFrameworkCore.Analyzers" Version="6.0.6" />
-      <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="6.0.6" />
-      <PackageReference Include="Microsoft.EntityFrameworkCore.Proxies" Version="6.0.6" />
-      <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="6.0.6" />
-      <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="6.0.6" />
-      <PackageReference Include="PluralizeService.Core" Version="1.2.21147.2" />
-      <PackageReference Include="StreamJsonRpc" Version="2.12.27" />
-      <PackageReference Include="System.Runtime.Loader" Version="4.3.0" />
-   </ItemGroup>
-
-   <ItemGroup>
-      <ProjectReference Include="..\ParsingModels\ParsingModels.csproj" />
-   </ItemGroup>
-
+  <Import Project="..\EFCoreParser\EFCoreParser.props" />
 </Project>

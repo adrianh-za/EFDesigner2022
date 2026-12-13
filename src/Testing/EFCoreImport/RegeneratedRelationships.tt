@@ -28,6 +28,12 @@ using var conventional = OpenContext<ConventionalJoin>();
 using var conventionalConfigured = OpenContext<ConventionalConfiguredJoin>();
 VerifyDeleteActions(db, configured, ReferentialAction.NoAction, ReferentialAction.Cascade);
 VerifyDeleteActions(conventional, conventionalConfigured, ReferentialAction.Cascade, ReferentialAction.NoAction);
+using var oneSided = OpenContext<OneSidedJoin>();
+var oneSidedKeys = JoinForeignKeys(oneSided);
+var conventionalKeys = JoinForeignKeys(conventional);
+if (!oneSidedKeys.Single(fk => fk.PrincipalTable == "Project").Columns.SequenceEqual(new[] { "project_ref", "project_edition" }) ||
+    !oneSidedKeys.Single(fk => fk.PrincipalTable == "Tag").Columns.SequenceEqual(conventionalKeys.Single(fk => fk.PrincipalTable == "Tag").Columns))
+   throw new InvalidOperationException("Naming only the Project join columns changed the Tag column away from the EF Core convention.");
 Console.WriteLine("Regenerated EF Core relationships preserve the imported mappings and apply per-end join delete actions.");
 
 static RegeneratedContext<TJoin> OpenContext<TJoin>()
@@ -62,6 +68,7 @@ sealed class ImportedJoin;
 sealed class ConfiguredJoin;
 sealed class ConventionalJoin;
 sealed class ConventionalConfiguredJoin;
+sealed class OneSidedJoin;
 
 sealed class RegeneratedContext<TJoin>(DbContextOptions<RegeneratedContext<TJoin>> options) : DbContext(options)
 {
@@ -77,7 +84,7 @@ using (var transaction = store.TransactionManager.BeginTransaction("Import fixtu
 {
    ModelRoot = new ModelRoot(store);
    ModelRoot.EntityFrameworkVersion = EFVersion.EFCore;
-   ModelRoot.EntityFrameworkPackageVersion = "11.0.1";
+   ModelRoot.EntityFrameworkPackageVersion = PackageVersion();
    var import = typeof(AssemblyProcessor).GetMethod("TryProcessIntermediateFile", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
    if (!(bool)import.Invoke(new AssemblyProcessor(store), new object[] { json, new List<ModelElement>() }))
       throw new InvalidOperationException("Could not import the fixture.");
@@ -88,8 +95,8 @@ using (var transaction = store.TransactionManager.BeginTransaction("Import fixtu
    File.WriteAllText(configuredModelFile, EFModelSerializationHelper.Instance.GetSerializedModelString(ModelRoot, Encoding.UTF8));
    transaction.Commit();
 }
-WriteMappings(modelFile, "ImportedJoin", "ConventionalJoin", DeleteAction.Default, DeleteAction.Default);
-WriteMappings(configuredModelFile, "ConfiguredJoin", "ConventionalConfiguredJoin", DeleteAction.None, DeleteAction.Cascade);
+WriteMappings(modelFile, "ImportedJoin", "ConventionalJoin", DeleteAction.Default, DeleteAction.Default, "OneSidedJoin");
+WriteMappings(configuredModelFile, "ConfiguredJoin", "ConventionalConfiguredJoin", DeleteAction.None, DeleteAction.Cascade, null);
 #>
    }
 }
@@ -97,7 +104,14 @@ WriteMappings(configuredModelFile, "ConfiguredJoin", "ConventionalConfiguredJoin
 <#+
 public ModelRoot ModelRoot { get; private set; }
 
-private void WriteMappings(string modelFile, string importedVariant, string conventionalVariant, DeleteAction source, DeleteAction target)
+// The CI matrix passes the EF Core version the generated code is compiled against.
+private string PackageVersion()
+{
+   string version = Host.ResolveParameterValue("", "", "EFPackageVersion");
+   return string.IsNullOrEmpty(version) ? "11.0.1" : version;
+}
+
+private void WriteMappings(string modelFile, string importedVariant, string conventionalVariant, DeleteAction source, DeleteAction target, string oneSidedVariant)
 {
    using (var store = new Store(typeof(EFModelDomainModel)))
    using (var transaction = store.TransactionManager.BeginTransaction("Reload fixture", true))
@@ -118,6 +132,13 @@ private void WriteMappings(string modelFile, string importedVariant, string conv
       tags.SourceDeleteAction = target;
       tags.TargetDeleteAction = source;
       generator.WriteRelationships(project, conventionalVariant);
+      if (oneSidedVariant != null)
+      {
+         tags.SourceFKColumnName = "project_ref,project_edition";
+         tags.SourceDeleteAction = source;
+         tags.TargetDeleteAction = target;
+         generator.WriteRelationships(project, oneSidedVariant);
+      }
       transaction.Commit();
    }
 }
@@ -136,8 +157,8 @@ private sealed class FixtureGenerator : EFCore5ModelGenerator
       Association tags = GetTags(project);
       string targetColumn = tags.TargetFKColumnName;
       tags.TargetFKColumnName = " \t ";
-      if (!BuildManyToManyJoin(tags, tags.JoinTableName).Contains("HasForeignKey(\"Tag_Id\")"))
-         throw new InvalidOperationException("A whitespace-only list did not use the default target join column.");
+      if (!BuildManyToManyJoin(tags, tags.JoinTableName).Contains("HasForeignKey(\"TagsId\")"))
+         throw new InvalidOperationException("A whitespace-only list did not use the EF Core convention name for the target join column.");
 
       tags.TargetFKColumnName = targetColumn;
       if (!string.IsNullOrWhiteSpace(tags.SourceFKColumnName))

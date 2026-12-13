@@ -37,7 +37,10 @@
                EntityFrameworkVersion = version,
                EntityFrameworkPackageVersion = version == EFVersion.EF6 ? "6.5" : "11.0.1",
                EntityContainerName = "FixtureContext",
-               Namespace = "LineEndingsFixture"
+               Namespace = "LineEndingsFixture",
+               // CI compiles the EF Core output against the EF Core package alone.
+               LazyLoadingEnabled = false,
+               GenerateDbContextFactory = false
             };
             var entity = new ModelClass(store)
             {

@@ -22,6 +22,7 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
       [DataRow(null, "tag_ref", true, "End 2 (Tag) requires 2 join column name(s). 1 supplied.")]
       [DataRow(null, "tag_ref,extra", false, "End 2 (Tag) requires 1 join column name(s). 2 supplied.")]
       [DataRow("code_ref, ,edition_ref", null, false, "End 1 (Book) has an empty join column name.")]
+      [DataRow("code_ref, CODE_REF ", null, false, "End 1 (Book) uses the join column name 'code_ref' more than once.")]
       public void ValidatesJoinColumnNames(string sourceColumns, string targetColumns, bool compositeTarget, string expectedError)
       {
          using (var store = new Store(typeof(EFModelDomainModel)))
@@ -33,6 +34,60 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
                Assert.IsEmpty(errors);
             else
                StringAssert.Contains(errors.Single(), expectedError);
+         }
+      }
+
+      [TestMethod]
+      [DataRow(true)]
+      [DataRow(false)]
+      public void RejectsAColumnNameUsedByBothEnds(bool bidirectional)
+      {
+         using (var store = new Store(typeof(EFModelDomainModel)))
+         {
+            Association association = CreateAssociation(store, "code_ref,item_ref", " Item_Ref ", compositeTarget: false, bidirectional: bidirectional);
+            string[] errors = GetJoinColumnErrors(association);
+
+            Assert.HasCount(2, errors);
+            StringAssert.Contains(errors[0], "End 1 (Book) uses the join column name 'item_ref', which the other end also uses.");
+            StringAssert.Contains(errors[1], "End 2 (Tag) uses the join column name 'Item_Ref', which the other end also uses.");
+         }
+      }
+
+      [TestMethod]
+      [DataRow(false, "code_ref,TagsId", null, "End 1 (Book) uses the join column name 'TagsId', which is the name generated for the other end.")]
+      [DataRow(false, null, "bookedition", "End 2 (Tag) uses the join column name 'bookedition', which is the name generated for the other end.")]
+      [DataRow(true, "code_ref,tag_id", null, "End 1 (Book) uses the join column name 'tag_id', which is the name generated for the other end.")]
+      [DataRow(true, null, "Book_Code", "End 2 (Tag) uses the join column name 'Book_Code', which is the name generated for the other end.")]
+      public void RejectsAColumnNameGeneratedForTheBlankEnd(bool bidirectional, string sourceColumns, string targetColumns, string expectedError)
+      {
+         using (var store = new Store(typeof(EFModelDomainModel)))
+         {
+            Association association = CreateAssociation(store, sourceColumns, targetColumns, compositeTarget: false, bidirectional: bidirectional);
+
+            StringAssert.Contains(GetJoinColumnErrors(association).Single(), expectedError);
+         }
+      }
+
+      [TestMethod]
+      [DataRow(false, "BookCode,BookEdition", "TagsId")]
+      [DataRow(true, "Book_Code,Book_Edition", "Tag_Id")]
+      public void GeneratesTheNamesOfBlankEnds(bool bidirectional, string sourceColumns, string targetColumns)
+      {
+         using (var store = new Store(typeof(EFModelDomainModel)))
+         {
+            Association association = CreateAssociation(store, null, null, compositeTarget: false, bidirectional: bidirectional);
+
+            Assert.AreEqual(sourceColumns, string.Join(",", association.GetEffectiveJoinColumnNames(sourceEnd: true)));
+            Assert.AreEqual(targetColumns, string.Join(",", association.GetEffectiveJoinColumnNames(sourceEnd: false)));
+
+            using (Transaction transaction = store.TransactionManager.BeginTransaction("Name the source end"))
+            {
+               association.SourceFKColumnName = " code_ref , edition_ref ";
+               transaction.Commit();
+            }
+
+            Assert.AreEqual("code_ref,edition_ref", string.Join(",", association.GetEffectiveJoinColumnNames(sourceEnd: true)));
+            Assert.AreEqual(targetColumns, string.Join(",", association.GetEffectiveJoinColumnNames(sourceEnd: false)));
          }
       }
 

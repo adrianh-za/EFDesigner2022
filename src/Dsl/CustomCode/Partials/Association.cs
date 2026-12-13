@@ -383,7 +383,10 @@ namespace Sawczyn.EFDesigner.EFModel
          return Source?.ModelRoot?.Classes.FirstOrDefault(x => x.IsAssociationClass && x.DescribedAssociationElementId == Id);
       }
 
-      internal bool SupportsJoinDeleteActions()
+      /// <summary>
+      /// True if the per-end delete actions of a many-to-many join apply to this association.
+      /// </summary>
+      public bool SupportsJoinDeleteActions()
       {
          ModelRoot model = Source?.ModelRoot;
          return Is(Multiplicity.ZeroMany, Multiplicity.ZeroMany)
@@ -417,7 +420,53 @@ namespace Sawczyn.EFDesigner.EFModel
          if (names.Length != suppliedCount)
             return $"{GetDisplayText()}: {end} ({endpoint.Name}) has an empty join column name. Remove extra commas or enter a name for each column.";
 
+         string[] trimmed = names.Select(name => name.Trim()).ToArray();
+         string repeated = trimmed.GroupBy(name => name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(group => group.Count() > 1)?.Key;
+         if (repeated != null)
+            return $"{GetDisplayText()}: {end} ({endpoint.Name}) uses the join column name '{repeated}' more than once.";
+
+         // A blank other end still gets a generated name, which can match one entered here.
+         string otherColumns = sourceEnd ? TargetFKColumnName : SourceFKColumnName;
+         string shared = trimmed.Intersect(GetEffectiveJoinColumnNames(!sourceEnd), StringComparer.OrdinalIgnoreCase).FirstOrDefault();
+         if (shared != null)
+         {
+            return string.IsNullOrWhiteSpace(otherColumns)
+                      ? $"{GetDisplayText()}: {end} ({endpoint.Name}) uses the join column name '{shared}', which is the name generated for the other end. Enter different names, or name the other end's columns."
+                      : $"{GetDisplayText()}: {end} ({endpoint.Name}) uses the join column name '{shared}', which the other end also uses.";
+         }
+
          return null;
+      }
+
+      /// <summary>
+      /// The join table columns one end of an implicit many-to-many uses: the names entered for it, or the names
+      /// generated for a blank end. A blank end of a unidirectional join gets EF Core's convention name
+      /// ({navigation or class}{key}, or just {key} if it already starts with that prefix); a blank end of a
+      /// bidirectional join gets {class}_{key}.
+      /// </summary>
+      /// <param name="sourceEnd">True for End 1 (the source), false for End 2 (the target).</param>
+      public string[] GetEffectiveJoinColumnNames(bool sourceEnd)
+      {
+         string columns = sourceEnd ? SourceFKColumnName : TargetFKColumnName;
+         if (!string.IsNullOrWhiteSpace(columns))
+            return columns.Split(',').Select(name => name.Trim()).ToArray();
+
+         ModelClass principal = sourceEnd ? Source : Target;
+         if (principal == null)
+            return Array.Empty<string>();
+
+         string prefix = this is UnidirectionalAssociation
+                            ? sourceEnd ? Source.Name : TargetPropertyName
+                            : null;
+
+         // Like EF Core, don't repeat a prefix the key name already starts with (Book + BookId is BookId).
+         return principal.AllIdentityAttributes
+                         .Select(identity => prefix == null
+                                                ? $"{principal.Name}_{identity.Name}"
+                                                : identity.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                                                   ? identity.Name
+                                                   : $"{prefix}{identity.Name}")
+                         .ToArray();
       }
 
       #region Validations

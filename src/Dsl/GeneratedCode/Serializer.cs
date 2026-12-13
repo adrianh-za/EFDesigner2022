@@ -392,6 +392,23 @@ namespace Sawczyn.EFDesigner.EFModel
 	            }
 	         }
 	      }
+	      // EnforceRequiredRelationships
+	      if (!serializationContext.Result.Failed)
+	      {
+	         string attribEnforceRequiredRelationships = EFModelSerializationHelper.Instance.ReadAttribute(serializationContext, element, reader, "enforceRequiredRelationships");
+	         if (attribEnforceRequiredRelationships != null)
+	         {
+	            global::System.Boolean valueOfEnforceRequiredRelationships;
+	            if (DslModeling::SerializationUtilities.TryGetValue<global::System.Boolean>(serializationContext, attribEnforceRequiredRelationships, out valueOfEnforceRequiredRelationships))
+	            {
+	               instanceOfModelRoot.EnforceRequiredRelationships = valueOfEnforceRequiredRelationships;
+	            }
+	            else
+	            {   // Invalid property value, ignored.
+	               EFModelSerializationBehaviorSerializationMessages.IgnoredPropertyValue(serializationContext, reader, "enforceRequiredRelationships", typeof(global::System.Boolean), attribEnforceRequiredRelationships);
+	            }
+	         }
+	      }
 	      // EntityFrameworkVersion
 	      if (!serializationContext.Result.Failed)
 	      {
@@ -1909,6 +1926,19 @@ namespace Sawczyn.EFDesigner.EFModel
 	            if (serializationContext.WriteOptionalPropertiesWithDefaultValue || string.CompareOrdinal(serializedPropValue, "CRLF") != 0)
 	            {   // No need to write the value out if it's the same as default value.
 	               EFModelSerializationHelper.Instance.WriteAttributeString(serializationContext, element, writer, "generatedFileLineEndings", serializedPropValue);
+	            }
+	         }
+	      }
+	      // EnforceRequiredRelationships
+	      if (!serializationContext.Result.Failed)
+	      {
+	         global::System.Boolean propValue = instanceOfModelRoot.EnforceRequiredRelationships;
+	         string serializedPropValue = DslModeling::SerializationUtilities.GetString<global::System.Boolean>(serializationContext, propValue);
+	         if (!serializationContext.Result.Failed)
+	         {
+	            if (serializationContext.WriteOptionalPropertiesWithDefaultValue || string.CompareOrdinal(serializedPropValue, "false") != 0)
+	            {   // No need to write the value out if it's the same as default value.
+	               EFModelSerializationHelper.Instance.WriteAttributeString(serializationContext, element, writer, "enforceRequiredRelationships", serializedPropValue);
 	            }
 	         }
 	      }
