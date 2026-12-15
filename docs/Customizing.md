@@ -144,6 +144,9 @@ migrationBuilder.AddForeignKey(name: "FK_Pet_Owner_OwnerRef", table: "Pet", colu
                                principalTable: "Owner", principalColumn: "Id");
 ```
 
+Edit `Down` the same way, so a rollback keeps the data: rename `OwnerRef` back to `OwnerId` instead of
+dropping it, and add the extra `OwnerRef` column back as the old model had it.
+
 ### Required Relationships
 
 **Enforce Required One-to-One Relationships**, previously **Enforce Required Relationships**, applies
