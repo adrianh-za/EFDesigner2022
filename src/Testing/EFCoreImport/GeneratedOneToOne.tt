@@ -80,6 +80,7 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
    var attachment = AddEntity("ArticleAttachment");
    var optionalComment = AddEntity("OptionalArticleComment");
    var optionalAttachment = AddEntity("OptionalArticleAttachment");
+   var revision = AddEntity("ArticleRevision");
    new BidirectionalAssociation(catalog, cover)
    {
       SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
@@ -161,6 +162,19 @@ using (store.TransactionManager.BeginTransaction("Create one-to-one fixture"))
       TargetDeleteAction = DeleteAction.None
    };
 
+   // A configured column name on a many-to-one drawn from the one end, with a shadow foreign key. Before 4.2.9.2 the
+   // name became an extra column and the foreign key kept its default column; it must now name the foreign key.
+   new BidirectionalAssociation(article, revision)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      SourcePropertyName = "Article",
+      TargetPropertyName = "Revisions",
+      SourceRole = EndpointRole.Principal,
+      TargetRole = EndpointRole.Dependent,
+      TargetFKColumnName = "revision_article"
+   };
+
    var manager = new FixtureFileManager(Host, GenerationEnvironment, Host.ResolveParameterValue("", "", "OutputDirectory"));
    GenerateEFCore(manager, ModelRoot);
    manager.Process(true);
@@ -184,9 +198,10 @@ AssertOneToOne(typeof(Account), nameof(Account.Settings), typeof(AccountSettings
 AssertOneToOne(typeof(Vehicle), nameof(Vehicle.Registration), typeof(Registration), required: false, DeleteBehavior.ClientSetNull);
 AssertOneToOne(typeof(Device), nameof(Device.Config), typeof(DeviceConfig), required: false, DeleteBehavior.ClientSetNull);
 
-AssertForeignKeyColumns(typeof(CatalogCover), "catalog_ref", "edition_ref");
-AssertForeignKeyColumns(typeof(CatalogSleeve), "sleeve_catalog", "sleeve_edition");
-AssertForeignKeyColumns(typeof(CatalogReview), "review_catalog", "review_edition");
+AssertForeignKeyColumns(typeof(CatalogCover), typeof(Catalog), "catalog_ref", "edition_ref");
+AssertForeignKeyColumns(typeof(CatalogSleeve), typeof(Catalog), "sleeve_catalog", "sleeve_edition");
+AssertForeignKeyColumns(typeof(CatalogReview), typeof(Catalog), "review_catalog", "review_edition");
+AssertForeignKeyColumns(typeof(ArticleRevision), typeof(Article), "revision_article");
 AssertManyToOne(typeof(CatalogReview), nameof(CatalogReview.Catalog), typeof(Catalog), required: manyToOneEnforced,
                 manyToOneEnforced ? DeleteBehavior.NoAction : DeleteBehavior.ClientSetNull);
 AssertManyToOne(typeof(CatalogDraft), nameof(CatalogDraft.Catalog), typeof(Catalog), required: false, DeleteBehavior.ClientSetNull);
@@ -261,16 +276,20 @@ void AssertManyToOne(Type dependent, string navigationName, Type principal, bool
       throw new InvalidOperationException($"{dependent.Name}.{navigationName}: the delete behavior is {foreignKey.DeleteBehavior}, not {deleteBehavior}.");
 }
 
-void AssertForeignKeyColumns(Type dependent, params string[] columns)
+void AssertForeignKeyColumns(Type dependent, Type principal, params string[] columns)
 {
    var entityType = db.Model.FindEntityType(dependent)!;
-   var foreignKey = entityType.GetForeignKeys().Single(fk => fk.PrincipalEntityType.ClrType == typeof(Catalog));
+   var foreignKey = entityType.GetForeignKeys().Single(fk => fk.PrincipalEntityType.ClrType == principal);
    string actual = string.Join(",", foreignKey.Properties.Select(p => p.GetColumnName()));
    if (actual != string.Join(",", columns))
-      throw new InvalidOperationException($"{dependent.Name}'s foreign key to Catalog maps to columns {actual}, not {string.Join(",", columns)}.");
+      throw new InvalidOperationException($"{dependent.Name}'s foreign key to {principal.Name} maps to columns {actual}, not {string.Join(",", columns)}.");
 
-   // A column list must not turn into a single extra column named after the whole list.
-   string[] stray = entityType.GetProperties().Select(p => p.GetColumnName()).Where(c => c.Contains(',')).ToArray();
+   // The names must not become extra columns beside the foreign key's own, such as one named after the whole list.
+   string[] stray = entityType.GetProperties()
+                              .Where(p => !p.IsPrimaryKey() && !p.IsForeignKey())
+                              .Select(p => p.GetColumnName())
+                              .Where(c => c.Contains(',') || columns.Contains(c))
+                              .ToArray();
    if (stray.Length > 0)
       throw new InvalidOperationException($"{dependent.Name} has an unrelated column {stray[0]}.");
 }

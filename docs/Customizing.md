@@ -109,6 +109,44 @@ When you name just one end of a unidirectional many-to-many join, the blank end 
 The generator prefixes the key name with the navigation or class name if needed. It compares the prefix
 without regard to case. For example, the blank end for a `Team` class with a `teamId` key keeps `teamId`.
 
+### Foreign Key Column Names
+
+On a bidirectional association, **End2 Foreign Key Column Name** names the dependent's foreign key columns, in key order.
+Since 4.2.9.2 the names apply to the foreign key itself. Earlier versions handled them differently, so the first
+migration after regenerating a model from 4.2.9.1 or earlier can change the schema. This applies to EF Core 5
+and later, and only to associations whose column names differ from EF Core's default foreign key names.
+
+- **Drawn from the many end.** Earlier versions ignored the names. The migration renames the foreign key
+  columns and their index, which keeps the data.
+- **Drawn from the one end, with foreign key properties named in the model.** For a value-type key such as
+  `int` or `Guid`, earlier versions' generated code threw an exception when the context was first used, so no
+  database has the old schema. For a reference-type key such as `string`, the names already applied and there
+  is no migration.
+- **Drawn from the one end, with shadow foreign keys.** Earlier versions added the names as an extra column and
+  left the foreign key in its default column, such as `OwnerId`. For a composite key, the migration drops the
+  extra column and renames the foreign key columns. For a single-column key, it drops the real foreign key column
+  and reuses the extra column, which loses the relationship data. If the table has rows, adding the
+  foreign key constraint or making the column `NOT NULL` can also fail.
+
+For a single-column key, edit the migration before applying it. Replace its `DropColumn` of the default
+column and its `AlterColumn` of the configured column with a `DropColumn` of the configured column, then a
+`RenameColumn` from the default name to the configured one. Keep the operations that drop and recreate the
+foreign key and index. For a `Pet` with a configured column `OwnerRef`:
+
+```csharp
+migrationBuilder.DropForeignKey(name: "FK_Pet_Owner_OwnerId", table: "Pet");
+migrationBuilder.DropIndex(name: "IX_Pet_OwnerId", table: "Pet");
+// The extra column only ever held default values.
+migrationBuilder.DropColumn(name: "OwnerRef", table: "Pet");
+migrationBuilder.RenameColumn(name: "OwnerId", table: "Pet", newName: "OwnerRef");
+migrationBuilder.CreateIndex(name: "IX_Pet_OwnerRef", table: "Pet", column: "OwnerRef");
+migrationBuilder.AddForeignKey(name: "FK_Pet_Owner_OwnerRef", table: "Pet", column: "OwnerRef",
+                               principalTable: "Owner", principalColumn: "Id");
+```
+
+Edit `Down` the same way, so a rollback keeps the data: rename `OwnerRef` back to `OwnerId` instead of
+dropping it, and add the extra `OwnerRef` column back as the old model had it.
+
 ### Required Relationships
 
 **Enforce Required One-to-One Relationships**, previously **Enforce Required Relationships**, applies
