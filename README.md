@@ -1,7 +1,10 @@
 # Entity Framework Visual Editor Plus
 
-[![Windows Build](https://github.com/adrianh-za/EFDesignerPlus/actions/workflows/windows-build.yml/badge.svg?branch=master&event=push)](https://github.com/adrianh-za/EFDesignerPlus/actions/workflows/windows-build.yml)
-[![Windows Tests](https://github.com/adrianh-za/EFDesignerPlus/actions/workflows/windows-tests.yml/badge.svg?branch=master&event=push)](https://github.com/adrianh-za/EFDesignerPlus/actions/workflows/windows-tests.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/adrianh-za/EFDesignerPlus/windows-build.yml?branch=master&event=push&label=Build&logo=github)](https://github.com/adrianh-za/EFDesignerPlus/actions/workflows/windows-build.yml)
+[![Test](https://img.shields.io/github/actions/workflow/status/adrianh-za/EFDesignerPlus/windows-tests.yml?branch=master&event=push&label=Test&logo=github)](https://github.com/adrianh-za/EFDesignerPlus/actions/workflows/windows-tests.yml)
+[![Release](https://img.shields.io/github/actions/workflow/status/adrianh-za/EFDesignerPlus/release.yml?branch=master&label=Release&logo=github)](https://github.com/adrianh-za/EFDesignerPlus/actions/workflows/release.yml)
+[![release](https://img.shields.io/github/v/release/adrianh-za/EFDesignerPlus?color=orange)](https://github.com/adrianh-za/EFDesignerPlus/releases/latest)
+[![license](https://img.shields.io/github/license/adrianh-za/EFDesignerPlus?color=blue)](https://github.com/adrianh-za/EFDesignerPlus/blob/master/LICENSE)
 
 Design Entity Framework models visually in Visual Studio 2022 and 2026. Entity Framework Visual Editor Plus is a maintained fork of Michael Sawczyn's EFDesigner. It saves diagrams as `.efmodel` files and uses customizable T4 templates to generate a code-first `DbContext` and C# entity classes for EF6 and EF Core. Add custom code in separate partial class files to keep it across regenerations.
 
