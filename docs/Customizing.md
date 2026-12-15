@@ -118,8 +118,10 @@ and later, and only to associations whose column names differ from EF Core's def
 
 - **Drawn from the many end.** Earlier versions ignored the names. The migration renames the foreign key
   columns and their index, which keeps the data.
-- **Drawn from the one end, with foreign key properties named in the model.** Earlier versions' generated
-  code threw an exception when the context was first used, so no database has the old schema.
+- **Drawn from the one end, with foreign key properties named in the model.** For a value-type key such as
+  `int` or `Guid`, earlier versions' generated code threw an exception when the context was first used, so no
+  database has the old schema. For a reference-type key such as `string`, the names already applied and there
+  is no migration.
 - **Drawn from the one end, with shadow foreign keys.** Earlier versions added the names as an extra column and
   left the foreign key in its default column, such as `OwnerId`. For a composite key, the migration drops the
   extra column and renames the foreign key columns. For a single-column key, it drops the real foreign key column
