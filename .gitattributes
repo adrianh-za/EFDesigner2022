@@ -2,6 +2,9 @@
 # Set default behavior to automatically normalize line endings.
 ###############################################################################
 * text=auto
+
+# The VS 2026 T4 host fails to compile this diagram template with LF.
+src/Dsl/Templates/Diagram.tt text eol=crlf
 ###############################################################################
 # Set default behavior for command prompt diff.
 #
