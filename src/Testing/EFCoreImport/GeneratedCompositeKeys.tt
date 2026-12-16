@@ -1,0 +1,210 @@
+<#@ template language="C#" hostspecific="true" #>
+<#@ output extension=".cs" #>
+<#@ import namespace="Microsoft.VisualStudio.Modeling" #>
+<#@ import namespace="Sawczyn.EFDesigner.EFModel" #>
+<#
+using (var store = new Store(typeof(EFModelDomainModel)))
+using (store.TransactionManager.BeginTransaction("Create composite key fixture"))
+{
+   ModelRoot = new ModelRoot(store)
+   {
+      EntityFrameworkVersion = EFVersion.EFCore,
+      EntityFrameworkPackageVersion = PackageVersion(),
+      EntityContainerName = "CompositeKeysContext",
+      Namespace = "CompositeKeys.Model",
+      LazyLoadingEnabled = false,
+      GenerateDbContextFactory = false,
+      // Required navigations make the default constructors protected; the checks below create entities directly.
+      EntityDefaultConstructorVisibilityDefault = TypeAccessModifierExt.Public,
+      ShadowKeyNamePattern = Underscore ? ShadowKeyPattern.TableUnderscoreColumn : ShadowKeyPattern.TableColumn
+   };
+
+   // The principal's key mixes types, so a foreign key paired with the wrong key part can't compile or map.
+   var book = AddEntity("Book");
+   book.Attributes.Add(new ModelAttribute(store) { Name = "Code", Type = "String", MaxLength = 20, Required = true, IsIdentity = true, IdentityType = IdentityType.Manual });
+   book.Attributes.Add(new ModelAttribute(store) { Name = "Edition", Type = "Int32", Required = true, IsIdentity = true, IdentityType = IdentityType.Manual });
+
+   var review = AddEntity("Review", "Id");
+   var draft = AddEntity("Draft", "Id");
+   var cover = AddEntity("Cover", "Id");
+   var note = AddEntity("Note", "Id");
+   var sticker = AddEntity("Sticker", "Id");
+
+   // Explicit foreign key properties, drawn from the many end with a required principal.
+   AddForeignKeys(new BidirectionalAssociation(review, book)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      SourcePropertyName = "Reviews",
+      TargetPropertyName = "Book",
+      SourceRole = EndpointRole.Dependent,
+      TargetRole = EndpointRole.Principal
+   }, required: true);
+
+   // Explicit foreign key properties, drawn from the one end with an optional principal: both parts are nullable.
+   AddForeignKeys(new BidirectionalAssociation(book, draft)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      SourcePropertyName = "Book",
+      TargetPropertyName = "Drafts",
+      SourceRole = EndpointRole.Principal,
+      TargetRole = EndpointRole.Dependent
+   }, required: false);
+
+   // Explicit foreign key properties on a one-to-one.
+   AddForeignKeys(new BidirectionalAssociation(book, cover)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      SourcePropertyName = "Book",
+      TargetPropertyName = "Cover",
+      SourceRole = EndpointRole.Principal,
+      TargetRole = EndpointRole.Dependent
+   }, required: true);
+
+   // Shadow foreign keys: one per key part, with and without an underscore.
+   new UnidirectionalAssociation(note, book)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      TargetPropertyName = "Book",
+      SourceRole = EndpointRole.Dependent,
+      TargetRole = EndpointRole.Principal
+   };
+   new UnidirectionalAssociation(book, sticker)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetPropertyName = "Stickers",
+      SourceRole = EndpointRole.Principal,
+      TargetRole = EndpointRole.Dependent
+   };
+
+   var manager = new FixtureFileManager(Host, GenerationEnvironment, Host.ResolveParameterValue("", "", "OutputDirectory"));
+   GenerateEFCore(manager, ModelRoot);
+   manager.Process(true);
+}
+#>
+#nullable enable
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using CompositeKeys.Model;
+
+var options = new DbContextOptionsBuilder<CompositeKeysContext>().UseSqlite("Data Source=:memory:").Options;
+using var db = new CompositeKeysContext(options);
+const string separator = "<#= Underscore ? "_" : "" #>";
+
+string key = string.Join(",", db.Model.FindEntityType(typeof(Book))!.FindPrimaryKey()!.Properties.Select(p => p.Name));
+if (key != "Code,Edition")
+   throw new InvalidOperationException($"Book should key on Code,Edition in that order, not {key}.");
+
+AssertForeignKey(typeof(Review), required: true, "BookCode", "BookEdition");
+AssertForeignKey(typeof(Draft), required: false, "BookCode", "BookEdition");
+AssertForeignKey(typeof(Cover), required: true, "BookCode", "BookEdition");
+AssertForeignKey(typeof(Note), required: true, $"Book{separator}Code", $"Book{separator}Edition");
+AssertForeignKey(typeof(Sticker), required: false, $"Book{separator}Stickers{separator}Code", $"Book{separator}Stickers{separator}Edition");
+if (!db.Model.FindEntityType(typeof(Cover))!.GetForeignKeys().Single().IsUnique)
+   throw new InvalidOperationException("Book.Cover should be a one-to-one.");
+
+db.Database.OpenConnection();
+db.Database.EnsureCreated();
+var first = new Book { Code = "EF", Edition = 1 };
+var second = new Book { Code = "EF", Edition = 2 };
+first.Reviews.Add(new Review());
+first.Drafts.Add(new Draft());
+first.Cover = new Cover();
+first.Stickers.Add(new Sticker());
+second.Reviews.Add(new Review());
+db.AddRange(first, second, new Note { Book = second }, new Draft());
+db.SaveChanges();
+db.ChangeTracker.Clear();
+
+// Same code, different edition: each dependent must point at the book whose whole key it stores.
+AssertStored(db.Set<Review>().Select(r => new { r.BookCode, r.BookEdition }).OrderBy(r => r.BookEdition).AsEnumerable()
+               .Select(r => $"{r.BookCode}/{r.BookEdition}"), "EF/1", "EF/2");
+AssertStored(db.Set<Draft>().Select(d => new { d.BookCode, d.BookEdition }).AsEnumerable()
+               .Select(d => d.BookCode == null ? "none" : $"{d.BookCode}/{d.BookEdition}").OrderBy(s => s), "EF/1", "none");
+if (db.Set<Cover>().Include(c => c.Book).Single().Book.Edition != 1)
+   throw new InvalidOperationException("The Cover did not round-trip to edition 1.");
+if (db.Set<Note>().Include(n => n.Book).Single().Book.Edition != 2)
+   throw new InvalidOperationException("The Note did not round-trip to edition 2.");
+if (db.Set<Book>().Include(b => b.Stickers).Single(b => b.Edition == 1).Stickers.Count != 1)
+   throw new InvalidOperationException("The Sticker did not round-trip to edition 1.");
+
+Console.WriteLine($"Generated EF Core foreign keys to a composite key map each part in key order (shadow key pattern: {(separator == "" ? "TableColumn" : "TableUnderscoreColumn")}).");
+
+void AssertForeignKey(Type dependent, bool required, params string[] properties)
+{
+   var foreignKey = db.Model.FindEntityType(dependent)!.GetForeignKeys().Single(fk => fk.PrincipalEntityType.ClrType == typeof(Book));
+   string actual = string.Join(",", foreignKey.Properties.Select(p => p.Name));
+   string principal = string.Join(",", foreignKey.PrincipalKey.Properties.Select(p => p.Name));
+   if (actual != string.Join(",", properties) || principal != "Code,Edition")
+      throw new InvalidOperationException($"{dependent.Name}'s foreign key is ({actual}) to Book ({principal}), not ({string.Join(",", properties)}) to (Code,Edition).");
+
+   // Each part takes the type of the key part it references.
+   string[] types = foreignKey.Properties.Select(p => Nullable.GetUnderlyingType(p.ClrType) ?? p.ClrType).Select(t => t.Name).ToArray();
+   if (types[0] != nameof(String) || types[1] != nameof(Int32))
+      throw new InvalidOperationException($"{dependent.Name}'s foreign key parts are {string.Join(",", types)}, not String,Int32.");
+   if (foreignKey.IsRequired != required || foreignKey.Properties.Any(p => p.IsNullable) == required)
+      throw new InvalidOperationException($"{dependent.Name}'s foreign key should be {(required ? "required and not nullable" : "optional and nullable")}.");
+}
+
+void AssertStored(IEnumerable<string> actual, params string[] expected)
+{
+   string stored = string.Join(", ", actual);
+   if (stored != string.Join(", ", expected))
+      throw new InvalidOperationException($"Stored foreign keys were [{stored}], not [{string.Join(", ", expected)}].");
+}
+<#@ include file="EFDesigner.ttinclude" once="true" #>
+<#+
+public ModelRoot ModelRoot { get; private set; }
+
+private bool Underscore => Host.ResolveParameterValue("", "", "Variant") == "Underscore";
+
+// The CI matrix passes the EF Core version the generated code is compiled against.
+private string PackageVersion()
+{
+   string version = Host.ResolveParameterValue("", "", "EFPackageVersion");
+   return string.IsNullOrEmpty(version) ? "11.0.1" : version;
+}
+
+private ModelClass AddEntity(string name, string key = null)
+{
+   var entity = new ModelClass(ModelRoot.Store) { Name = name };
+   ModelRoot.Classes.Add(entity);
+   if (key != null)
+      entity.Attributes.Add(new ModelAttribute(ModelRoot.Store) { Name = key, Type = "Int32", IsIdentity = true, IdentityType = IdentityType.AutoGenerated });
+   return entity;
+}
+
+// What the designer does when FK Property Name is set: one dependent property per principal key part, in key order,
+// with that part's type. (It also links each property to the association, which a template can't do.)
+private void AddForeignKeys(Association association, bool required)
+{
+   ModelAttribute[] keys = association.Principal.AllIdentityAttributes.ToArray();
+   association.FKPropertyName = string.Join(",", keys.Select(k => association.Principal.Name + k.Name));
+   foreach (ModelAttribute key in keys)
+   {
+      association.Dependent.Attributes.Add(new ModelAttribute(ModelRoot.Store)
+      {
+         Name = association.Principal.Name + key.Name,
+         Type = key.Type,
+         MaxLength = key.MaxLength,
+         Required = required,
+         Indexed = true
+      });
+   }
+}
+
+private sealed class FixtureFileManager : Manager
+{
+   public FixtureFileManager(ITextTemplatingEngineHost host, StringBuilder template, string outputPath)
+      : base(host, template)
+   {
+      OutputPath = outputPath;
+   }
+
+   public override string OutputPath { get; }
+}
+#>

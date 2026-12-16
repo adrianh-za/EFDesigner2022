@@ -1204,7 +1204,7 @@ partial class EFModelSerializationHelperBase
 			rootElementSettings.SchemaTargetNamespace = "http://schemas.microsoft.com/dsltools/EFModel";
 		}
 
-		rootElementSettings.Version = new global::System.Version("5.0.0.3");
+		rootElementSettings.Version = new global::System.Version("5.0.0.4");
 
 		// Carry out the normal serialization.
 		rootSerializer.Write(serializationContext, rootElement, writer, rootElementSettings);
@@ -1228,7 +1228,7 @@ partial class EFModelSerializationHelperBase
 			throw new global::System.ArgumentNullException("reader");
 		#endregion
 
-		global::System.Version expectedVersion = new global::System.Version("5.0.0.3");
+		global::System.Version expectedVersion = new global::System.Version("5.0.0.4");
 		string dslVersionStr = reader.GetAttribute("dslVersion");
 		if (dslVersionStr != null)
 		{

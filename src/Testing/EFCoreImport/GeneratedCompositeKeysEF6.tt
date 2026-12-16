@@ -1,0 +1,151 @@
+<#@ template language="C#" hostspecific="true" #>
+<#@ output extension=".cs" #>
+<#@ import namespace="Microsoft.VisualStudio.Modeling" #>
+<#@ import namespace="Sawczyn.EFDesigner.EFModel" #>
+<#
+using (var store = new Store(typeof(EFModelDomainModel)))
+using (store.TransactionManager.BeginTransaction("Create EF6 composite key fixture"))
+{
+   ModelRoot = new ModelRoot(store)
+   {
+      EntityFrameworkVersion = EFVersion.EF6,
+      EntityFrameworkPackageVersion = "6.5.2",
+      EntityContainerName = "CompositeKeysContext",
+      Namespace = "CompositeKeys.Model",
+      LazyLoadingEnabled = false,
+      DatabaseInitializerType = DatabaseInitializerKind.None,
+      // Required navigations make the default constructors protected; keep them public like the EF Core fixtures.
+      EntityDefaultConstructorVisibilityDefault = TypeAccessModifierExt.Public
+   };
+
+   // The principal's key mixes types, so a foreign key paired with the wrong key part can't compile or map.
+   var book = AddEntity("Book");
+   book.Attributes.Add(new ModelAttribute(store) { Name = "Code", Type = "String", MaxLength = 20, Required = true, IsIdentity = true, IdentityType = IdentityType.Manual });
+   book.Attributes.Add(new ModelAttribute(store) { Name = "Edition", Type = "Int32", Required = true, IsIdentity = true, IdentityType = IdentityType.Manual });
+
+   var review = AddEntity("Review", "Id");
+   var draft = AddEntity("Draft", "Id");
+   var note = AddEntity("Note", "Id");
+   var sticker = AddEntity("Sticker", "Id");
+
+   // Explicit foreign key properties generate HasForeignKey(p => new { ... }), drawn from either end.
+   AddForeignKeys(new BidirectionalAssociation(review, book)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      SourcePropertyName = "Reviews",
+      TargetPropertyName = "Book",
+      SourceRole = EndpointRole.Dependent,
+      TargetRole = EndpointRole.Principal
+   }, required: true);
+   AddForeignKeys(new BidirectionalAssociation(book, draft)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      SourcePropertyName = "Book",
+      TargetPropertyName = "Drafts",
+      SourceRole = EndpointRole.Principal,
+      TargetRole = EndpointRole.Dependent
+   }, required: false);
+
+   // Shadow foreign keys generate Map(x => x.MapKey(...)) with one column per key part.
+   new UnidirectionalAssociation(note, book)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      TargetPropertyName = "Book",
+      SourceRole = EndpointRole.Dependent,
+      TargetRole = EndpointRole.Principal
+   };
+   new UnidirectionalAssociation(book, sticker)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetPropertyName = "Stickers",
+      SourceRole = EndpointRole.Principal,
+      TargetRole = EndpointRole.Dependent
+   };
+
+   var manager = new FixtureFileManager(Host, GenerationEnvironment, Host.ResolveParameterValue("", "", "OutputDirectory"));
+   GenerateEF6(manager, ModelRoot);
+   manager.Process(true);
+}
+#>
+using System.Data.Entity;
+using System.Data.Entity.Core.Metadata.Edm;
+using System.Data.Entity.Infrastructure;
+using CompositeKeys.Model;
+
+// Build the model without a database: pin the SQL Server manifest token so EF doesn't connect to read it.
+DbConfiguration.Loaded += (_, args) => args.ReplaceService<IManifestTokenResolver>((resolver, key) => new FixedManifestTokenResolver());
+using var db = new CompositeKeysContext(@"Data Source=(localdb)\CompositeKeys;Initial Catalog=CompositeKeys;Integrated Security=True");
+var metadata = ((IObjectContextAdapter)db).ObjectContext.MetadataWorkspace;
+
+// Explicit foreign key properties appear in the conceptual model; shadow keys only as store columns.
+AssertForeignKey(DataSpace.CSpace, nameof(Review), "BookCode", "BookEdition");
+AssertForeignKey(DataSpace.CSpace, nameof(Draft), "BookCode", "BookEdition");
+AssertForeignKey(DataSpace.SSpace, nameof(Review), "BookCode", "BookEdition");
+AssertForeignKey(DataSpace.SSpace, nameof(Draft), "BookCode", "BookEdition");
+AssertForeignKey(DataSpace.SSpace, nameof(Note), "BookCode", "BookEdition");
+AssertForeignKey(DataSpace.SSpace, nameof(Sticker), "BookStickersCode", "BookStickersEdition");
+
+Console.WriteLine("Generated EF6 foreign keys to a composite key compile and map each part in key order.");
+
+void AssertForeignKey(DataSpace space, string dependent, params string[] properties)
+{
+   var constraint = metadata.GetItems<AssociationType>(space)
+                            .SelectMany(a => a.ReferentialConstraints)
+                            .Single(c => c.ToRole.GetEntityType().Name == dependent && c.FromRole.GetEntityType().Name == nameof(Book));
+   string actual = string.Join(",", constraint.ToProperties.Select(p => p.Name));
+   string principal = string.Join(",", constraint.FromProperties.Select(p => p.Name));
+   if (actual != string.Join(",", properties) || principal != "Code,Edition")
+      throw new InvalidOperationException($"{space}: {dependent}'s foreign key is ({actual}) to Book ({principal}), not ({string.Join(",", properties)}) to (Code,Edition).");
+}
+
+sealed class FixedManifestTokenResolver : IManifestTokenResolver
+{
+   public string ResolveManifestToken(System.Data.Common.DbConnection connection) => "2008";
+}
+<#@ include file="EFDesigner.ttinclude" once="true" #>
+<#+
+public ModelRoot ModelRoot { get; private set; }
+
+private ModelClass AddEntity(string name, string key = null)
+{
+   var entity = new ModelClass(ModelRoot.Store) { Name = name };
+   ModelRoot.Classes.Add(entity);
+   if (key != null)
+      entity.Attributes.Add(new ModelAttribute(ModelRoot.Store) { Name = key, Type = "Int32", IsIdentity = true, IdentityType = IdentityType.AutoGenerated });
+   return entity;
+}
+
+// What the designer does when FK Property Name is set: one dependent property per principal key part, in key order,
+// with that part's type. (It also links each property to the association, which a template can't do.)
+private void AddForeignKeys(Association association, bool required)
+{
+   ModelAttribute[] keys = association.Principal.AllIdentityAttributes.ToArray();
+   association.FKPropertyName = string.Join(",", keys.Select(k => association.Principal.Name + k.Name));
+   foreach (ModelAttribute key in keys)
+   {
+      association.Dependent.Attributes.Add(new ModelAttribute(ModelRoot.Store)
+      {
+         Name = association.Principal.Name + key.Name,
+         Type = key.Type,
+         MaxLength = key.MaxLength,
+         Required = required,
+         Indexed = true
+      });
+   }
+}
+
+private sealed class FixtureFileManager : Manager
+{
+   public FixtureFileManager(ITextTemplatingEngineHost host, StringBuilder template, string outputPath)
+      : base(host, template)
+   {
+      OutputPath = outputPath;
+   }
+
+   public override string OutputPath { get; }
+}
+#>
