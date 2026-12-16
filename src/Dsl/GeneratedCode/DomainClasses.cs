@@ -15388,6 +15388,6 @@ namespace Sawczyn.EFDesigner.EFModel
    /// </summary>
    partial class ModelRoot
    {
-      public const string DSLVersion = "5.0.0.2";
+      public const string DSLVersion = "5.0.0.3";
    }
 }

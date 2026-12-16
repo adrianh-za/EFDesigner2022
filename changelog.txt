@@ -1,3 +1,9 @@
+5.0.0.3
+   - The designer code is regenerated with the Visual Studio 2026 T4 host, and the repository builds with Visual Studio 2026. src/Dsl/Templates/Diagram.tt is checked out with CRLF line endings because the Visual Studio 2026 T4 host fails to compile it with LF.
+   - The generated extension manifest starts with its XML declaration again. Text emitted between T4 directives in source.extension.tt no longer lands ahead of it.
+   - Toolbox filter strings now follow the 5.0 designer version (EFModel.5.0 instead of EFModel.4.2), matching the rest of the regenerated code. If the EF Model Diagrams toolbox is empty after upgrading, right-click the toolbox and choose Reset Toolbox.
+   - The README explains how to build from source and regenerate the T4 templates.
+
 5.0.0.2
    - Documented how to upgrade models generated before 4.2.9.2 that configure foreign key column names on bidirectional associations, and corrected the 4.2.9.2 upgrade note. For an association drawn from the one end with a single-column shadow foreign key, the migration EF Core generates drops the foreign key column and loses the relationship data unless you edit it. The generator is unchanged.
    - The README shows Build, Test and Release workflow status, the latest release and the license.

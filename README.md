@@ -44,6 +44,23 @@ Each version is published on the [releases page](https://github.com/adrianh-za/E
 - [Customizing code generation](docs/Customizing.md)
 - [Designer documentation](https://msawczyn.github.io/EFDesigner/)
 
+## Build from source
+
+Install Visual Studio 2026 with the Visual Studio SDK, the Modeling SDK (DSL Tools), and the .NET Framework 4.7.2 targeting pack. Install the .NET 11 SDK for the assembly importers.
+
+Open **Developer PowerShell for VS 2026** at the repository root and run the same build as Windows CI:
+
+```powershell
+msbuild src/EFDesignerPlus.sln /restore /p:RestorePackagesConfig=true /p:Configuration=Release '/p:Platform=Any CPU' /p:TransformOnBuild=false /p:DeployExtension=false /p:PostBuildEvent=
+```
+
+The installer is `src\DslPackage\bin\Release\Sawczyn.EFDesigner.EFModel.DslPackage.vsix`.
+
+### Regenerate T4 templates
+
+- **Designer model and serialization.** After changing `DslDefinition.dsl` or a designer `.tt` template, open `src/EFDesignerPlus.sln` in Visual Studio 2026, select **Build → Transform All T4 Templates**, then rebuild in **Release | Any CPU**. Review the generated diff before committing. The CI build above uses the checked-in designer code.
+- **Templates that generate EF model code.** Edit the sources under `src/DslPackage/TextTemplates/EditingOnly` and run `.\UpdateTemplates.ps1` from the repository root. Commit the source edits and their matching `.ttinclude` files together.
+
 ## Release highlights
 
 **5.0.0.1** adds **Enforce Required Many-to-One Relationships** for bidirectional associations drawn from the many end. New models enable it. Existing models keep their mappings unless you enable it, which may require a database migration.
