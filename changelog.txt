@@ -1,8 +1,10 @@
+5.0.0.2
+   - Documented how to upgrade models generated before 4.2.9.2 that configure foreign key column names on bidirectional associations, and corrected the 4.2.9.2 upgrade note. For an association drawn from the one end with a single-column shadow foreign key, the migration EF Core generates drops the foreign key column and loses the relationship data unless you edit it. The generator is unchanged.
+   - The README shows Build, Test and Release workflow status, the latest release and the license.
+
 5.0.0.1
    - Added Enforce Required Many-to-One Relationships. For a bidirectional association drawn from the many end with a required principal, it makes the foreign key non-nullable and respects the configured delete action. Here, Default blocks deletion of a principal with dependents (Restrict on EF Core 2, NoAction on EF Core 3 and later). For optional principals it applies explicit delete actions without changing foreign-key requiredness or the Default action. New models enable it. Existing models preserve their mappings, including models with Enforce Required Relationships enabled. Turning on the new setting for an existing model may require a migration. Give dependents with NULL foreign keys a principal or remove them before applying it.
    - Renamed the one-to-one setting to Enforce Required One-to-One Relationships in the designer. Saved models retain the same setting and value.
-   - Documented how to upgrade models generated before 4.2.9.2 that configure foreign key column names on bidirectional associations, and corrected the 4.2.9.2 upgrade note. For an association drawn from the one end with a single-column shadow foreign key, the migration EF Core generates drops the foreign key column and loses the relationship data unless you edit it. The generator is unchanged.
-   - The README shows Build, Test and Release workflow status, the latest release and the license.
 
 5.0.0.0
    - Renamed the extension to Entity Framework Visual Editor Plus, so it can be told apart from Michael Sawczyn's original "Entity Framework Visual Editor". The name changes in Extensions > Manage Extensions, Add New Item, Tools > Options and the Output pane.
