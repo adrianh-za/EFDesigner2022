@@ -1,3 +1,7 @@
+5.0.0.4
+   - Fixed: EF6 code generation for an association with explicit foreign key properties to a composite key wrote HasForeignKey(p => new { p.A, p.B } without its closing parenthesis, so the generated context didn't compile.
+   - CI now generates, compiles and checks models with associations to a composite key: one-to-many and one-to-one for EF Core, and one-to-many for EF6. They cover explicit foreign key properties and shadow foreign keys, with both shadow key name patterns on EF Core.
+
 5.0.0.3
    - The designer code is regenerated with the Visual Studio 2026 T4 host, and the repository builds with Visual Studio 2026. src/Dsl/Templates/Diagram.tt is checked out with CRLF line endings because the Visual Studio 2026 T4 host fails to compile it with LF.
    - The generated extension manifest starts with its XML declaration again. Text emitted between T4 directives in source.extension.tt no longer lands ahead of it.

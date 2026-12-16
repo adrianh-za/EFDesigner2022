@@ -15,7 +15,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
    {
       #region Template
 
-      // EFDesigner v5.0.0.3
+      // EFDesigner v5.0.0.4
       // Copyright (c) 2017-2023 Michael Sawczyn
       // https://github.com/msawczyn/EFDesigner
 
@@ -112,7 +112,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
             {
                return existingPropertyCount == 1
                          ? $"HasForeignKey(p => p.{columnNameList[0]})"
-                         : $"HasForeignKey(p => new {{ {string.Join(", ", columnNameList.Select(n => $"p.{n}"))} }}";
+                         : $"HasForeignKey(p => new {{ {string.Join(", ", columnNameList.Select(n => $"p.{n}"))} }})";
             }
 
             return $"Map(x => x.MapKey({string.Join(", ", columnNameList.Select(n => $"\"{n}\""))}))";

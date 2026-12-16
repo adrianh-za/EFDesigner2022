@@ -25,7 +25,8 @@ function Read-ImportedModel([string]$parser, [string]$inputAssembly, [string]$co
 }
 
 function Test-GeneratedModel([string]$fixtureName, [string]$json, [string]$framework = 'net11.0', [string]$efVersion = '11.0.1',
-                             [string]$BuildDirectory, [string]$Variant, [switch]$GenerateOnly) {
+                             [string]$BuildDirectory, [string]$Variant, [switch]$GenerateOnly,
+                             [string]$FixtureProject = 'src/Testing/EFCoreImport/EFCoreImport.csproj') {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
     $installation = & $vswhere -latest -version '[18.12,19.0)' -property installationPath
     $transform = Join-Path $installation 'Common7/IDE/TextTransform.exe'
@@ -54,8 +55,8 @@ function Test-GeneratedModel([string]$fixtureName, [string]$json, [string]$frame
     if ($LASTEXITCODE -ne 0) { throw "Could not generate the $fixtureName fixture." }
     if ($GenerateOnly) { return $testDirectory }
 
-    # The fixture project's matching target framework supplies the EF Core version under test.
-    $fixtureProject = [Security.SecurityElement]::Escape((Join-Path $root 'src/Testing/EFCoreImport/EFCoreImport.csproj'))
+    # The fixture project's matching target framework supplies the EF version under test.
+    $fixtureProject = [Security.SecurityElement]::Escape((Join-Path $root $FixtureProject))
     $projectDirectory = if ($BuildDirectory) { Join-Path $testDirectory $BuildDirectory } else { $testDirectory }
     $outputType = if ($BuildDirectory) { 'Library' } else { 'Exe' }
     $testProject = Join-Path $projectDirectory "$fixtureName.csproj"
@@ -267,7 +268,11 @@ try {
         Test-GeneratedModel 'GeneratedOneToOne' $null $target[0] $target[1] -Variant 'Legacy'
         Test-GeneratedModel 'GeneratedOneToOne' $null $target[0] $target[1] -Variant 'Existing'
         Test-GeneratedModel 'GeneratedJoinColumns' $null $target[0] $target[1]
+        Test-GeneratedModel 'GeneratedCompositeKeys' $null $target[0] $target[1]
     }
+    Test-GeneratedModel 'GeneratedCompositeKeys' -Variant 'Underscore'
+    # EF6 is maintenance-only; one .NET target is enough to compile its output and check the model it builds.
+    Test-GeneratedModel 'GeneratedCompositeKeysEF6' -framework 'net10.0' -efVersion '6.5.2' -FixtureProject 'src/Testing/EF6Import/EF6Import.csproj'
     Test-GeneratedModel 'GeneratedLineEndings' -BuildDirectory 'EFCore'
 
     $wrongVersion = Join-Path $root 'src/Testing/EFCoreImport/bin/Release/net10.0/EFCoreImport.dll'
