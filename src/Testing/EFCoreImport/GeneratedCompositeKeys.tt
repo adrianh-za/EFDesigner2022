@@ -146,7 +146,7 @@ void AssertForeignKey(Type dependent, bool required, params string[] properties)
    string[] types = foreignKey.Properties.Select(p => Nullable.GetUnderlyingType(p.ClrType) ?? p.ClrType).Select(t => t.Name).ToArray();
    if (types[0] != nameof(String) || types[1] != nameof(Int32))
       throw new InvalidOperationException($"{dependent.Name}'s foreign key parts are {string.Join(",", types)}, not String,Int32.");
-   if (foreignKey.IsRequired != required || foreignKey.Properties.Any(p => p.IsNullable) == required)
+   if (foreignKey.IsRequired != required || foreignKey.Properties.Any(p => p.IsNullable == required))
       throw new InvalidOperationException($"{dependent.Name}'s foreign key should be {(required ? "required and not nullable" : "optional and nullable")}.");
 }
 
