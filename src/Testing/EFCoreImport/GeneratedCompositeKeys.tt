@@ -235,16 +235,7 @@ private void AddForeignKeys(Association association, bool required)
 // property per key part of that end.
 private void AddAssociationClassEnd(ModelClass associationClass, ModelClass end, string foreignKeys)
 {
-   var association = new BidirectionalAssociation(end, associationClass)
-   {
-      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
-      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
-      SourcePropertyName = end.Name,
-      TargetPropertyName = associationClass.Name + "s",
-      SourceRole = EndpointRole.Principal,
-      TargetRole = EndpointRole.Dependent,
-      FKPropertyName = foreignKeys
-   };
+   // The key properties come first: the designer's add rule rolls back an association whose dependent has no key.
    ModelAttribute[] keys = end.AllIdentityAttributes.ToArray();
    string[] names = foreignKeys.Split(',');
    for (int i = 0; i < keys.Length; i++)
@@ -259,6 +250,17 @@ private void AddAssociationClassEnd(ModelClass associationClass, ModelClass end,
          IdentityType = IdentityType.Manual
       });
    }
+
+   new BidirectionalAssociation(end, associationClass)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      SourcePropertyName = end.Name,
+      TargetPropertyName = associationClass.Name + "s",
+      SourceRole = EndpointRole.Principal,
+      TargetRole = EndpointRole.Dependent,
+      FKPropertyName = foreignKeys
+   };
 }
 
 // IsAssociationClass and DescribedAssociationElementId have internal setters; the designer sets them in Set association class.
