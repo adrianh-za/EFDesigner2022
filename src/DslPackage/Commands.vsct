@@ -198,15 +198,6 @@
             </Strings>
          </Button>
 
-         <Button guid="guidEFDiagramMenuCmdSet" id="cmdidAddForeignKeys" priority="0x010D" type="Button">
-            <Parent guid="guidEFDiagramMenuCmdSet" id="grpidEFDiagram"/>
-            <CommandFlag>DynamicVisibility</CommandFlag>
-            <Strings>
-               <ButtonText>Add Foreign Key Properties</ButtonText>
-               <CommandName>AddForeignKeys</CommandName>
-            </Strings>
-         </Button>
-
          <Button guid="guidEFDiagramMenuCmdSet" id="cmdidDelForeignKeys" priority="0x010E" type="Button">
             <Parent guid="guidEFDiagramMenuCmdSet" id="grpidEFDiagram"/>
             <CommandFlag>DynamicVisibility</CommandFlag>
@@ -374,7 +365,7 @@
             <Parent guid="guidEFDiagramMenuCmdSet" id="grpidEFDiagram"/>
             <CommandFlag>DynamicVisibility</CommandFlag>
             <Strings>
-               <ButtonText>Make Identity</ButtonText>
+               <ButtonText>Set as Primary Key</ButtonText>
                <CommandName>MakeIdentity</CommandName>
             </Strings>
          </Button>
@@ -477,7 +468,6 @@
       <VisibilityItem guid="guidEFDiagramMenuCmdSet" id="cmdidCollapseSelected"  context="guidEditor"/>
       <VisibilityItem guid="guidEFDiagramMenuCmdSet" id="cmdidMergeAssociations" context="guidEditor"/>
       <VisibilityItem guid="guidEFDiagramMenuCmdSet" id="cmdidSplitAssociation"  context="guidEditor"/>
-      <VisibilityItem guid="guidEFDiagramMenuCmdSet" id="cmdidAddForeignKeys"    context="guidEditor"/>
       <VisibilityItem guid="guidEFDiagramMenuCmdSet" id="cmdidDelForeignKeys"    context="guidEditor"/>
       <VisibilityItem guid="guidEFDiagramMenuCmdSet" id="cmdidSelectClasses"     context="guidEditor"/>
       <VisibilityItem guid="guidEFDiagramMenuCmdSet" id="cmdidSelectEnums"       context="guidEditor"/>
@@ -535,7 +525,6 @@
          <IDSymbol name="cmdidMergeAssociations"         value="0x0001C"/>
          <IDSymbol name="cmdidSplitAssociation"          value="0x0001D"/>
          <IDSymbol name="cmdidRemoveShape"               value="0x0001E"/>
-         <IDSymbol name="cmdidAddForeignKeys"            value="0x0001F"/>
          <IDSymbol name="cmdidDelForeignKeys"            value="0x00020"/>
          <IDSymbol name="cmdidImageToClipboard"          value="0x00021"/>
          <IDSymbol name="cmdidAddEntity"                 value="0x00022"/>

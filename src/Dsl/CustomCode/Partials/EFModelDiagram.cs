@@ -313,9 +313,7 @@ namespace Sawczyn.EFDesigner.EFModel
 
                   if (BooleanQuestionDisplay.Show(Store, $"Make {modelClass.Name} an association class for {association.GetDisplayText()}?") == true)
                   {
-                     if (association.Source.AllIdentityAttributes.Count() > 1 || association.Target.AllIdentityAttributes.Count() > 1)
-                        ErrorDisplay.Show(Store, "Can't create an association class for an association with multiple identity properties in the entities it's connecting. Please create an issue in Github.");
-                     else if (Store.GetAll<ModelClass>().Any(c => c.IsAssociationClass && c.DescribedAssociationElementId == association.Id))
+                     if (Store.GetAll<ModelClass>().Any(c => c.IsAssociationClass && c.DescribedAssociationElementId == association.Id))
                         ErrorDisplay.Show(Store, "Can't create an association class for an association that already has an association class.");
                      else
                         modelClass.ConvertToAssociationClass(association);

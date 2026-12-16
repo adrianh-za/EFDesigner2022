@@ -81,6 +81,25 @@ using (store.TransactionManager.BeginTransaction("Create composite key fixture")
       TargetRole = EndpointRole.Dependent
    };
 
+   // An association class for a many-to-many between the composite key and a single key, as Set association class
+   // leaves it: one foreign key per key part ({Navigation}{Key}) and a single {Navigation}Id.
+   var tag = AddEntity("Tag", "Id");
+   var tags = new BidirectionalAssociation(book, tag)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      SourcePropertyName = "Books",
+      TargetPropertyName = "Tags",
+      SourceRole = EndpointRole.NotApplicable,
+      TargetRole = EndpointRole.NotApplicable
+   };
+   var bookTag = AddEntity("BookTag");
+   AddAssociationClassEnd(bookTag, book, "BooksCode,BooksEdition");
+   AddAssociationClassEnd(bookTag, tag, "TagsId");
+   bookTag.Attributes.Add(new ModelAttribute(store) { Name = "Position", Type = "Int32", Required = true });
+   SetInternal(bookTag, ModelClass.IsAssociationClassDomainPropertyId, true);
+   SetInternal(bookTag, ModelClass.DescribedAssociationElementIdDomainPropertyId, tags.Id);
+
    var manager = new FixtureFileManager(Host, GenerationEnvironment, Host.ResolveParameterValue("", "", "OutputDirectory"));
    GenerateEFCore(manager, ModelRoot);
    manager.Process(true);
@@ -107,6 +126,15 @@ AssertForeignKey(typeof(Sticker), required: false, $"Book{separator}Stickers{sep
 if (!db.Model.FindEntityType(typeof(Cover))!.GetForeignKeys().Single().IsUnique)
    throw new InvalidOperationException("Book.Cover should be a one-to-one.");
 
+// The association class keys on both ends' keys, with one foreign key property per part of Book's key.
+string joinKey = string.Join(",", db.Model.FindEntityType(typeof(BookTag))!.FindPrimaryKey()!.Properties.Select(p => p.Name));
+if (joinKey != "BooksCode,BooksEdition,TagsId")
+   throw new InvalidOperationException($"BookTag should key on BooksCode,BooksEdition,TagsId, not {joinKey}.");
+AssertForeignKey(typeof(BookTag), required: true, "BooksCode", "BooksEdition");
+var skip = db.Model.FindEntityType(typeof(Book))!.FindSkipNavigation(nameof(Book.Tags));
+if (skip?.JoinEntityType.ClrType != typeof(BookTag))
+   throw new InvalidOperationException($"Book.Tags should use BookTag as its join entity, not {skip?.JoinEntityType.Name ?? "nothing"}.");
+
 db.Database.OpenConnection();
 db.Database.EnsureCreated();
 var first = new Book { Code = "EF", Edition = 1 };
@@ -116,7 +144,9 @@ first.Drafts.Add(new Draft());
 first.Cover = new Cover();
 first.Stickers.Add(new Sticker());
 second.Reviews.Add(new Review());
-db.AddRange(first, second, new Note { Book = second }, new Draft());
+var tag = new Tag();
+db.AddRange(first, second, new Note { Book = second }, new Draft(), tag);
+db.Add(new BookTag { Book = second, Tag = tag, Position = 1 });
 db.SaveChanges();
 db.ChangeTracker.Clear();
 
@@ -131,6 +161,10 @@ if (db.Set<Note>().Include(n => n.Book).Single().Book.Edition != 2)
    throw new InvalidOperationException("The Note did not round-trip to edition 2.");
 if (db.Set<Book>().Include(b => b.Stickers).Single(b => b.Edition == 1).Stickers.Count != 1)
    throw new InvalidOperationException("The Sticker did not round-trip to edition 1.");
+
+var tagged = db.Set<Book>().Include(b => b.Tags).Single(b => b.Tags.Any());
+if (tagged.Edition != 2 || db.Set<BookTag>().Single().BooksEdition != 2)
+   throw new InvalidOperationException("The BookTag did not round-trip to edition 2.");
 
 Console.WriteLine($"Generated EF Core foreign keys to a composite key map each part in key order (shadow key pattern: {(separator == "" ? "TableColumn" : "TableUnderscoreColumn")}).");
 
@@ -195,6 +229,44 @@ private void AddForeignKeys(Association association, bool required)
          Indexed = true
       });
    }
+}
+
+// The associations Set association class adds: the association class depends on each end, with one foreign key
+// property per key part of that end.
+private void AddAssociationClassEnd(ModelClass associationClass, ModelClass end, string foreignKeys)
+{
+   // The key properties come first: the designer's add rule rolls back an association whose dependent has no key.
+   ModelAttribute[] keys = end.AllIdentityAttributes.ToArray();
+   string[] names = foreignKeys.Split(',');
+   for (int i = 0; i < keys.Length; i++)
+   {
+      associationClass.Attributes.Add(new ModelAttribute(ModelRoot.Store)
+      {
+         Name = names[i],
+         Type = keys[i].Type,
+         MaxLength = keys[i].MaxLength,
+         Required = true,
+         IsIdentity = true,
+         IdentityType = IdentityType.Manual
+      });
+   }
+
+   new BidirectionalAssociation(end, associationClass)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.One,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      SourcePropertyName = end.Name,
+      TargetPropertyName = associationClass.Name + "s",
+      SourceRole = EndpointRole.Principal,
+      TargetRole = EndpointRole.Dependent,
+      FKPropertyName = foreignKeys
+   };
+}
+
+// IsAssociationClass and DescribedAssociationElementId have internal setters; the designer sets them in Set association class.
+private static void SetInternal(ModelElement element, Guid propertyId, object value)
+{
+   element.Store.DomainDataDirectory.GetDomainProperty(propertyId).SetValue(element, value);
 }
 
 private sealed class FixtureFileManager : Manager

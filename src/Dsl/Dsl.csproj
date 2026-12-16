@@ -199,6 +199,7 @@
     <Compile Include="CustomCode\Connection Builders\UnidirectionalAssociationBuilder.cs" />
     <Compile Include="CustomCode\Rules\ModelAttributeAddRules.cs" />
     <Compile Include="CustomCode\Utilities\CSharpLineEndings.cs" />
+    <Compile Include="CustomCode\Utilities\PrimaryKeyEditor.cs" />
     <Compile Include="CustomCode\Utilities\DataConnectionConfiguration.cs" />
     <Compile Include="CustomCode\Utilities\Import\AssemblyProcessor.cs" />
     <Compile Include="CustomCode\Utilities\Import\FileDropHelper.cs" />
