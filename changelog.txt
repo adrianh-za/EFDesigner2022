@@ -4,6 +4,7 @@
    - Changing the type of an identity property now updates the FK properties that reference it in other classes. Previously they kept the old type until FK Property Name was edited. Adding or removing a key part updates FK types where the FK Property Name list still fits, and otherwise names the associations to fix. A new save warning flags FK properties whose type differs from the identity property they reference.
    - Association classes now work for many-to-many associations between classes with composite keys. The association class gets one foreign key property per key part ({Navigation}{Key}), and single keys keep the {Navigation}Id name.
    - Removed the hidden, unimplemented Add Foreign Key Properties command.
+   - 5.0.0.4 had no separate release because its DslDefinition.dsl still said 5.0.0.3. Its fixes ship in this release.
 
 5.0.0.4
    - Fixed: EF6 code generation for an association with explicit foreign key properties to a composite key wrote HasForeignKey(p => new { p.A, p.B } without its closing parenthesis, so the generated context didn't compile.
