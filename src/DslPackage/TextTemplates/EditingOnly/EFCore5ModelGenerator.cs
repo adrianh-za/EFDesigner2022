@@ -13,7 +13,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
    public partial class GeneratedTextTransformation
    {
       #region Template
-      // EFDesigner v5.0.0.4
+      // EFDesigner v5.0.0.5
       // Copyright (c) 2017-2023 Michael Sawczyn
       // https://github.com/msawczyn/EFDesigner
 
@@ -329,6 +329,18 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
             return segments;
          }
 
+         /// <summary>
+         /// The association class's foreign key to one end: a single property, or one per part of that end's composite key.
+         /// </summary>
+         private static string AssociationClassForeignKey(BidirectionalAssociation associationToEnd)
+         {
+            string[] names = associationToEnd.GetForeignKeyPropertyNames();
+
+            return names.Length == 1
+                      ? $"x => x.{names[0]}"
+                      : $"x => new {{ {string.Join(", ", names.Select(n => $"x.{n}"))} }}";
+         }
+
          private void WriteBidirectionalAssociationWithAssociationClass(ModelClass modelClass, ModelClass associationClass, BidirectionalAssociation association)
          {
             string indent = associationClass.ModelRoot.UseTabs
@@ -353,13 +365,13 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
             PushIndent(indent);
             Output($".HasOne(x => x.{associationToTarget.SourcePropertyName})");
             Output($".WithMany(x => x.{associationToTarget.TargetPropertyName})");
-            Output($".HasForeignKey(x => x.{associationClass.Attributes.First(a => a.IsForeignKeyFor == associationToTarget.Id).Name}),");
+            Output($".HasForeignKey({AssociationClassForeignKey(associationToTarget)}),");
             PopIndent();
             Output("j => j");
             PushIndent(indent);
             Output($".HasOne(x => x.{associationToSource.SourcePropertyName})");
             Output($".WithMany(x => x.{associationToSource.TargetPropertyName})");
-            Output($".HasForeignKey(x => x.{associationClass.Attributes.First(a => a.IsForeignKeyFor == associationToSource.Id).Name}),");
+            Output($".HasForeignKey({AssociationClassForeignKey(associationToSource)}),");
             PopIndent();
             Output("j =>");
             Output("{");

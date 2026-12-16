@@ -310,6 +310,17 @@ namespace Sawczyn.EFDesigner.EFModel
          if (ModelRoot == null)
             return;
 
+         // One foreign key property per identity property of the class at the other end: {Navigation}Id for a single key,
+         // as before, and {Navigation}{Key} for each part of a composite key, in key order.
+         string ForeignKeyNames(ModelClass principal, string navigation)
+         {
+            ModelAttribute[] keys = principal.AllIdentityAttributes.ToArray();
+
+            return keys.Length == 1
+                      ? $"{navigation}Id"
+                      : string.Join(",", keys.Select(key => $"{navigation}{key.Name}"));
+         }
+
          using (Transaction tx = Store.TransactionManager.BeginTransaction("Set association class"))
          {
             // add the new associations 
@@ -333,7 +344,7 @@ namespace Sawczyn.EFDesigner.EFModel
                                                new PropertyAssignment(BidirectionalAssociation.SourceSummaryDomainPropertyId, $"Association class for {bidirectionalAssociation.SourcePropertyName}"),
                                                new PropertyAssignment(Association.SourceMultiplicityDomainPropertyId, Multiplicity.One),
                                                new PropertyAssignment(Association.TargetMultiplicityDomainPropertyId, Multiplicity.ZeroMany),
-                                               new PropertyAssignment(Association.FKPropertyNameDomainPropertyId, $"{bidirectionalAssociation.SourcePropertyName}Id")
+                                               new PropertyAssignment(Association.FKPropertyNameDomainPropertyId, ForeignKeyNames(bidirectionalAssociation.Source, bidirectionalAssociation.SourcePropertyName))
                                             });
 
             // ReSharper disable once UnusedVariable
@@ -355,7 +366,7 @@ namespace Sawczyn.EFDesigner.EFModel
                                                new PropertyAssignment(BidirectionalAssociation.SourceSummaryDomainPropertyId, $"Association class for {bidirectionalAssociation.TargetPropertyName}"),
                                                new PropertyAssignment(Association.SourceMultiplicityDomainPropertyId, Multiplicity.One),
                                                new PropertyAssignment(Association.TargetMultiplicityDomainPropertyId, Multiplicity.ZeroMany),
-                                               new PropertyAssignment(Association.FKPropertyNameDomainPropertyId, $"{bidirectionalAssociation.TargetPropertyName}Id")
+                                               new PropertyAssignment(Association.FKPropertyNameDomainPropertyId, ForeignKeyNames(bidirectionalAssociation.Target, bidirectionalAssociation.TargetPropertyName))
                                             });
 
             // set some properties in the association class
@@ -371,19 +382,16 @@ namespace Sawczyn.EFDesigner.EFModel
             element1.FixupForeignKeys();
             element2.FixupForeignKeys();
 
-            // clean them up 
+            // clean them up: together, the foreign key properties are the association class's key
 
-            ModelAttribute sourcePropertyIdAttribute = FindAttributeNamed($"{bidirectionalAssociation.SourcePropertyName}Id");
-            sourcePropertyIdAttribute.IsIdentity = true;
-            sourcePropertyIdAttribute.IdentityType = IdentityType.Manual;
-            sourcePropertyIdAttribute.IndexedUnique = false;
-            sourcePropertyIdAttribute.SetLocks(Locks.Delete);
-
-            ModelAttribute targetPropertyIdAttribute = FindAttributeNamed($"{bidirectionalAssociation.TargetPropertyName}Id");
-            targetPropertyIdAttribute.IsIdentity = true;
-            targetPropertyIdAttribute.IdentityType = IdentityType.Manual;
-            targetPropertyIdAttribute.IndexedUnique = false;
-            targetPropertyIdAttribute.SetLocks(Locks.Delete);
+            foreach (string name in element1.GetForeignKeyPropertyNames().Concat(element2.GetForeignKeyPropertyNames()))
+            {
+               ModelAttribute foreignKeyAttribute = FindAttributeNamed(name);
+               foreignKeyAttribute.IsIdentity = true;
+               foreignKeyAttribute.IdentityType = IdentityType.Manual;
+               foreignKeyAttribute.IndexedUnique = false;
+               foreignKeyAttribute.SetLocks(Locks.Delete);
+            }
 
             bidirectionalAssociation.JoinTableName = TableName;
 
@@ -873,6 +881,27 @@ namespace Sawczyn.EFDesigner.EFModel
 
          if (!IsDependentType && !IsDatabaseView && !IsQueryType && Persistent && !AllIdentityAttributes.Any() && !(IsQueryType || IsDatabaseView))
             context.LogError($"{Name}: Class has no identity property in inheritance chain", "MCENoIdentity", this);
+      }
+
+      [ValidationMethod(ValidationCategories.Save | ValidationCategories.Menu)]
+      [UsedImplicitly]
+      [SuppressMessage("CodeQuality", "IDE0051:Remove unused private members", Justification = "Called by validation")]
+      private void CompositeKeyHasOneGeneratedPart(ValidationContext context)
+      {
+         if (ModelRoot == null)
+            return;
+
+         List<ModelAttribute> generated = AllIdentityAttributes.Where(a => a.IdentityType == IdentityType.AutoGenerated).ToList();
+
+         if (generated.Count > 1)
+         {
+            context.LogWarning($"{Name}: Identity properties {string.Join(", ", generated.Select(a => a.Name))} are all AutoGenerated. "
+                             + "A database generates at most one part of a key (SQL Server allows one IDENTITY column per table); set the others to Manual.",
+                               "MCWMultipleGeneratedIdentities",
+                               this);
+            hasWarning = true;
+            RedrawItem();
+         }
       }
 
       [ValidationMethod(ValidationCategories.Open | ValidationCategories.Save | ValidationCategories.Menu)]

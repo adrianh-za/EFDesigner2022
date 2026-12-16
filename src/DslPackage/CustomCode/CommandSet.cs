@@ -114,15 +114,6 @@ namespace Sawczyn.EFDesigner.EFModel
 
          #endregion
 
-         #region addForeignKeysCommand
-
-         DynamicStatusMenuCommand addForeignKeysCommand =
-            new DynamicStatusMenuCommand(OnStatusAddForeignKeys, OnMenuAddForeignKeys, new CommandID(guidEFDiagramMenuCmdSet, cmdidAddForeignKeys));
-
-         commands.Add(addForeignKeysCommand);
-
-         #endregion
-
          #region removeForeignKeysCommand
 
          DynamicStatusMenuCommand removeForeignKeysCommand =
@@ -427,7 +418,6 @@ namespace Sawczyn.EFDesigner.EFModel
       private const int cmdidMergeAssociations = 0x001C;
       private const int cmdidSplitAssociation = 0x001D;
       private const int cmdidRemoveShape = 0x001E;
-      private const int cmdidAddForeignKeys = 0x001F;
       private const int cmdidDelForeignKeys = 0x0020;
       private const int cmdidImageToClipboard = 0x0021;
       private const int cmdidAddEntity = 0x0022;
@@ -705,45 +695,6 @@ namespace Sawczyn.EFDesigner.EFModel
       }
 
       #endregion Add Properties
-
-      #region Add Foreign Keys
-
-      private void OnStatusAddForeignKeys(object sender, EventArgs e)
-      {
-         if (sender is MenuCommand command)
-         {
-            Store store = CurrentEFModelDocData.Store;
-
-            // TODO: Need to implement this
-            command.Visible = false;
-
-            IEnumerable<Association> associations = store.GetAll<Association>()
-                                                         .Where(a => (a.Principal?.AllIdentityAttributes?.Any() == true)
-                                                                  && string.IsNullOrEmpty(a.FKPropertyName));
-
-            command.Enabled = (store != null) && associations.Any();
-         }
-      }
-
-      private void OnMenuAddForeignKeys(object sender, EventArgs e)
-      {
-         Store store = CurrentEFModelDocData.Store;
-
-         List<Association> associations = store.GetAll<Association>()
-                                               .Where(a => (a.Principal?.AllIdentityAttributes?.Any() == true)
-                                                        && string.IsNullOrEmpty(a.FKPropertyName))
-                                               .ToList();
-
-         if (BooleanQuestionDisplay.Show(store, $"This will add defined foreign key properties to the {associations.Count} associations that don't have them. Are you sure?") == true)
-         {
-            using (Transaction tx = store.TransactionManager.BeginTransaction("Add Foreign Keys"))
-            {
-               tx.Commit();
-            }
-         }
-      }
-
-      #endregion Add Foreign Keys
 
       #region Remove Foreign Keys
 
@@ -1843,31 +1794,32 @@ namespace Sawczyn.EFDesigner.EFModel
 
       #region Make Identity
 
+      // Set as Primary Key: the selected attributes become the key of their classes, replacing any identity properties
+      // that aren't selected once the user confirms.
       private void OnStatusMakeIdentity(object sender, EventArgs e)
       {
          if (sender is MenuCommand command)
          {
             command.Visible = true;
 
-            // must have at least one ModelAttribute selected, only ModelAttributes are selected, and all selected ModelAttributes must not already be identity
-            command.Enabled = CurrentSelection.Count > 0 && CurrentSelection.OfType<ModelAttribute>().Count(a => !a.IsIdentity) == CurrentSelection.Count;
+            // only ModelAttributes are selected, and the selection differs from the current key of at least one class
+            List<ModelAttribute> attributes = CurrentSelection.OfType<ModelAttribute>().ToList();
+            command.Enabled = CurrentSelection.Count > 0 && attributes.Count == CurrentSelection.Count && PrimaryKeyEditor.CanSetPrimaryKey(attributes);
          }
       }
 
       private void OnMenuMakeIdentity(object sender, EventArgs e)
       {
-         Store store = CurrentSelection.OfType<ModelAttribute>().FirstOrDefault()?.Store;
+         List<ModelAttribute> attributes = CurrentSelection.OfType<ModelAttribute>().ToList();
+         Store store = attributes.FirstOrDefault()?.Store;
 
-         if (store != null)
-         {
-            using (Transaction tx = store.TransactionManager.BeginTransaction("MakeIdentity"))
-            {
-               foreach (ModelAttribute attribute in CurrentSelection.OfType<ModelAttribute>())
-                  attribute.IsIdentity = true;
+         if (store == null)
+            return;
 
-               tx.Commit();
-            }
-         }
+         string warning = PrimaryKeyEditor.GetReplacementWarning(attributes);
+
+         if (warning == null || BooleanQuestionDisplay.Show(store, warning) == true)
+            PrimaryKeyEditor.SetPrimaryKey(attributes);
       }
 
       #endregion Make Identity
