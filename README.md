@@ -37,6 +37,8 @@ Earlier versions and their notes are on the [releases page](https://github.com/a
 
 Each version is published on the [releases page](https://github.com/adrianh-za/EFDesignerPlus/releases) with its VSIX, a SHA-256 checksum and the changes from the [changelog](changelog.txt).
 
+To prepare a release, run `./UpdateVersion.ps1 -Next` from the repository root (PowerShell 7 or Windows PowerShell 5.1). It adds one to the revision in every file that carries the version: `DslDefinition.dsl`, the VSIX manifest, the assembly attributes, the checked-in designer code and the template headers. Use `-Version 5.1.0.0` to set a specific version, or run it with no arguments to copy the version from `DslDefinition.dsl` after editing it in the DSL designer. Then add the version's entry to the top of [changelog.txt](changelog.txt). `./UpdateVersion.ps1 -Check` lists the stamps and fails if any disagree; Windows Build runs it on every pull request, and the release workflow publishes a GitHub Release when `master` carries a version that has none.
+
 ## Documentation
 
 - [Getting started](docs/Getting-Started.md)
