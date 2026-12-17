@@ -1,7 +1,7 @@
 name: Release
 
 # Publishes a GitHub Release whenever master carries a VSIX version that has no release yet.
-# To release: bump the version stamps, add its changelog.txt entry, and merge to master.
+# To release: run ./UpdateVersion.ps1 -Next (or -Version x.y.z.w), add its changelog.txt entry, and merge to master.
 
 on:
   push:

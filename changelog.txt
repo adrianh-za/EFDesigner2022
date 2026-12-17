@@ -1,3 +1,8 @@
+5.0.0.8
+   - UpdateVersion.ps1 now updates every version stamp: DslDefinition.dsl, the VSIX manifest, the assembly attributes (including the [assembly : AssemblyVersion(...)] form its old patterns missed, and EF6Parser), the checked-in designer code (DSLVersion, the serializer's model version, ProductVersion) and the "// EFDesigner v" header of every template source and .ttinclude. -Next adds one to the revision, -Version sets a specific version, and no arguments copies the version from DslDefinition.dsl. Files keep their encoding, byte order mark and line endings, and the script stops if any stamp it expects is missing.
+   - UpdateVersion.ps1 -Check lists the stamps and fails when any differs from the VSIX version. Windows Build runs it on every pull request, so a partial version bump fails before merge instead of blocking the release.
+   - This release's version bump was made with the script.
+
 5.0.0.7
    - Fixed: a Summary or Display Text containing a backslash, a line break, a tab or another control character produced a [Description("...")] or [Display(Name = "...")] string literal that didn't compile (a trailing backslash also swallowed the closing quote). Classes, properties, enums, enum values and navigation properties now escape these characters for EF6 and EF Core. Leading and trailing line breaks are still trimmed, now also from property Display Text and from navigation property Summary and Display Text.
    - Fixed: a Summary containing a Unicode line or paragraph separator (U+2028, U+2029) or NEL (U+0085) split an XML doc comment line, leaving the rest as code. These now start a new comment line.

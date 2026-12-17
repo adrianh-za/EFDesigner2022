@@ -43,6 +43,10 @@ jobs:
           Write-Host "Visual Studio installation: $installation"
           dotnet --info
 
+      - name: Check that the version stamps agree
+        shell: pwsh
+        run: ./UpdateVersion.ps1 -Check
+
       - name: Build the Release VSIX
         shell: pwsh
         run: |
