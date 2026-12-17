@@ -18,5 +18,5 @@ using System.Runtime.InteropServices;
 
 [assembly : Guid("fb2035a3-09f5-43ff-8545-3af8b814b405")]
 
-[assembly : AssemblyVersion("5.0.0.8")]
-[assembly : AssemblyFileVersion("5.0.0.8")]
+[assembly : AssemblyVersion("5.0.0.9")]
+[assembly : AssemblyFileVersion("5.0.0.9")]

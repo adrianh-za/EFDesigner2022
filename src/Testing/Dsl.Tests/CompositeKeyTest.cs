@@ -190,6 +190,114 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
          }
       }
 
+      [TestMethod]
+      public void ReorderingSameTypedKeyPartsKeepsEachForeignKeyWithItsKeyPart()
+      {
+         using (var store = new Store(typeof(EFModelDomainModel)))
+         {
+            ModelClass book = EditionPrintingBook(store, out ModelAttribute edition, out ModelAttribute printing);
+            Association reviews = AddReviews(book, "BookEdition,BookPrinting");
+
+            // Drag Printing above Edition, the way the class shape's compartment does it.
+            MoveAttribute(printing, 2);
+
+            CollectionAssert.AreEqual(new[] { "Printing", "Edition" }, book.AllIdentityAttributes.Select(a => a.Name).ToArray());
+            CollectionAssert.AreEqual(new[] { "BookPrinting", "BookEdition" }, reviews.GetForeignKeyPropertyNames());
+            Assert.IsEmpty(Errors(reviews, "AEFKWrongCount"));
+            Assert.IsEmpty(Warnings(reviews, "AWFKWrongType"));
+
+            // Undo restores the key order and the list together.
+            store.UndoManager.Undo();
+            CollectionAssert.AreEqual(new[] { "Edition", "Printing" }, book.AllIdentityAttributes.Select(a => a.Name).ToArray());
+            CollectionAssert.AreEqual(new[] { "BookEdition", "BookPrinting" }, reviews.GetForeignKeyPropertyNames());
+         }
+      }
+
+      [TestMethod]
+      public void ReorderingKeyPartsUpdatesForeignKeysToSubclasses()
+      {
+         using (var store = new Store(typeof(EFModelDomainModel)))
+         {
+            ModelClass book = EditionPrintingBook(store, out _, out ModelAttribute printing);
+            ModelClass ebook = null;
+            Change(store, () =>
+            {
+               ebook = AddClass(book.ModelRoot, "EBook", null);
+               ebook.Superclass = book;
+            });
+
+            Association reviews = AddReviews(ebook, "EBookEdition,EBookPrinting");
+
+            MoveAttribute(printing, 0);
+
+            CollectionAssert.AreEqual(new[] { "Printing", "Edition" }, ebook.AllIdentityAttributes.Select(a => a.Name).ToArray());
+            CollectionAssert.AreEqual(new[] { "EBookPrinting", "EBookEdition" }, reviews.GetForeignKeyPropertyNames());
+         }
+      }
+
+      [TestMethod]
+      public void ReorderingOtherPropertiesLeavesForeignKeysAlone()
+      {
+         using (var store = new Store(typeof(EFModelDomainModel)))
+         {
+            ModelClass book = EditionPrintingBook(store, out _, out _);
+            Association reviews = AddReviews(book, "BookEdition,BookPrinting");
+            ModelAttribute code = book.Attributes.Single(a => a.Name == "Code");
+
+            MoveAttribute(code, 3);
+
+            CollectionAssert.AreEqual(new[] { "Edition", "Printing" }, book.AllIdentityAttributes.Select(a => a.Name).ToArray());
+            CollectionAssert.AreEqual(new[] { "BookEdition", "BookPrinting" }, reviews.GetForeignKeyPropertyNames());
+         }
+      }
+
+      [TestMethod]
+      public void ReorderingKeyPartsLeavesForeignKeyListsOfTheWrongLengthAlone()
+      {
+         using (var store = new Store(typeof(EFModelDomainModel)))
+         {
+            ModelClass book = EditionPrintingBook(store, out _, out ModelAttribute printing);
+            Association reviews = AddReviews(book, "BookEdition,BookPrinting");
+
+            // Loading bypasses the rules, as an older or hand-edited model would.
+            using (Transaction transaction = store.TransactionManager.BeginTransaction("Load short list", true))
+            {
+               reviews.FKPropertyName = "BookEdition";
+               transaction.Commit();
+            }
+
+            MoveAttribute(printing, 2);
+
+            Assert.AreEqual("BookEdition", reviews.FKPropertyName);
+            Assert.AreEqual(1, Errors(reviews, "AEFKWrongCount").Length);
+         }
+      }
+
+      // Book (Id, Code, Edition, Printing) keyed on (Edition, Printing), both Int32, so a swapped pairing has no type mismatch to report.
+      private static ModelClass EditionPrintingBook(Store store, out ModelAttribute edition, out ModelAttribute printing)
+      {
+         ModelClass book = CreateBook(store, out _, out _, out edition);
+         ModelAttribute printingAttribute = null;
+         Change(store, () =>
+         {
+            printingAttribute = new ModelAttribute(store) { Name = "Printing", Type = "Int32" };
+            book.Attributes.Add(printingAttribute);
+         });
+
+         printing = printingAttribute;
+         PrimaryKeyEditor.SetPrimaryKey(new[] { edition, printing });
+         CollectionAssert.AreEqual(new[] { "Edition", "Printing" }, book.AllIdentityAttributes.Select(a => a.Name).ToArray());
+         return book;
+      }
+
+      // ClassShape.MoveCompartmentItem moves the embedding link within the class's role.
+      private static void MoveAttribute(ModelAttribute attribute, int newIndex)
+      {
+         Store store = attribute.Store;
+         DomainRoleInfo classRole = store.DomainDataDirectory.GetDomainRole(ClassHasAttributes.ModelClassDomainRoleId);
+         Change(store, () => ClassHasAttributes.GetLinkToModelClass(attribute).MoveToIndex(classRole, newIndex));
+      }
+
       private static ModelClass CreateBook(Store store, out ModelAttribute id, out ModelAttribute code, out ModelAttribute edition)
       {
          ModelClass book = null;

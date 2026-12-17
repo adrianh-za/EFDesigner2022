@@ -225,6 +225,7 @@
     <Compile Include="CustomCode\Rules\ModelEnumValueAddRules.cs" />
     <Compile Include="CustomCode\Rules\GeneralizationAddRules.cs" />
     <Compile Include="CustomCode\Rules\ModelAttributeChangeRules.cs" />
+    <Compile Include="CustomCode\Rules\ModelAttributePositionChangeRules.cs" />
     <Compile Include="CustomCode\Rules\ModelClassAddRules.cs" />
     <Compile Include="CustomCode\Rules\ModelClassChangeRules.cs" />
     <Compile Include="CustomCode\Rules\ModelEnumChangeRules.cs" />
