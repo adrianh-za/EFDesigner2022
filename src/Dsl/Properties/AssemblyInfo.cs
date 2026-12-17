@@ -19,8 +19,8 @@ using System.Runtime.InteropServices;
 [assembly : AssemblyCulture("")]
 [assembly : NeutralResourcesLanguage("en")]
 
-[assembly : AssemblyVersion("5.0.0.6")]
-[assembly : AssemblyFileVersion("5.0.0.6")]
+[assembly : AssemblyVersion("5.0.0.7")]
+[assembly : AssemblyFileVersion("5.0.0.7")]
 [assembly : ComVisible(false)]
 [assembly : CLSCompliant(true)]
 [assembly : ReliabilityContract(Consistency.MayCorruptProcess, Cer.None)]

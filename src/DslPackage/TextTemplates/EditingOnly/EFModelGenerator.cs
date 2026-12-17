@@ -12,7 +12,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
    public partial class GeneratedTextTransformation
    {
       #region Template
-      // EFDesigner v5.0.0.6
+      // EFDesigner v5.0.0.7
       // Copyright (c) 2017-2023 Michael Sawczyn
       // https://github.com/msawczyn/EFDesigner
 
@@ -445,7 +445,8 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
             if (!string.IsNullOrEmpty(comment))
             {
                int chunkSize = 80;
-               string[] parts = comment.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+               // C# also ends a // comment at NEL and the Unicode line and paragraph separators.
+               string[] parts = comment.Split(new[] { "\r\n", "\r", "\n", "\u0085", "\u2028", "\u2029" }, StringSplitOptions.RemoveEmptyEntries);
 
                foreach (string value in parts)
                {
@@ -472,6 +473,54 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
             }
 
             return result.ToArray();
+         }
+
+         /// <summary>
+         /// Escapes text so it can be placed between the quotes of a regular (non-verbatim) C# string literal.
+         /// </summary>
+         /// <param name="value">The text to escape.</param>
+         /// <returns>The escaped text, without surrounding quotes.</returns>
+         protected static string EscapeStringLiteral(string value)
+         {
+            if (string.IsNullOrEmpty(value))
+               return string.Empty;
+
+            System.Text.StringBuilder result = new System.Text.StringBuilder(value.Length);
+
+            foreach (char c in value)
+            {
+               switch (c)
+               {
+                  case '\\':
+                     result.Append("\\\\");
+                     break;
+                  case '"':
+                     result.Append("\\\"");
+                     break;
+                  case '\0':
+                     result.Append("\\0");
+                     break;
+                  case '\r':
+                     result.Append("\\r");
+                     break;
+                  case '\n':
+                     result.Append("\\n");
+                     break;
+                  case '\t':
+                     result.Append("\\t");
+                     break;
+                  default:
+                     // Other control characters and the Unicode line and paragraph separators can't appear raw in a literal.
+                     if (char.IsControl(c) || c == '\u2028' || c == '\u2029')
+                        result.Append("\\u").Append(((int)c).ToString("X4"));
+                     else
+                        result.Append(c);
+
+                     break;
+               }
+            }
+
+            return result.ToString();
          }
 
          /// <summary>
@@ -517,10 +566,10 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
             }
 
             if (!string.IsNullOrWhiteSpace(modelAttribute.DisplayText))
-               Output($"[System.ComponentModel.DataAnnotations.Display(Name=\"{modelAttribute.DisplayText.Replace("\"", "\\\"")}\")]");
+               Output($"[System.ComponentModel.DataAnnotations.Display(Name=\"{EscapeStringLiteral(modelAttribute.DisplayText.Trim('\r', '\n'))}\")]");
 
             if (!string.IsNullOrWhiteSpace(modelAttribute.Summary))
-               Output($"[System.ComponentModel.Description(\"{modelAttribute.Summary.Trim('\r', '\n').Replace("\"", "\\\"")}\")]");
+               Output($"[System.ComponentModel.Description(\"{EscapeStringLiteral(modelAttribute.Summary.Trim('\r', '\n'))}\")]");
          }
 
          /// <summary>
@@ -819,7 +868,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                Output($"[{customAttributes.Trim('[', ']')}]");
 
             if (!string.IsNullOrWhiteSpace(modelClass.Summary))
-               Output($"[System.ComponentModel.Description(\"{modelClass.Summary.Trim('\r', '\n').Replace("\"", "\\\"")}\")]");
+               Output($"[System.ComponentModel.Description(\"{EscapeStringLiteral(modelClass.Summary.Trim('\r', '\n'))}\")]");
 
             Output(baseClass.Length > 0
                       ? $"public {isAbstract}partial class {modelClass.Name}: {baseClass}"
@@ -1194,7 +1243,7 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                Output($"[{modelEnum.CustomAttributes.Trim('[', ']')}]");
 
             if (!string.IsNullOrWhiteSpace(modelEnum.Summary))
-               Output($"[System.ComponentModel.Description(\"{modelEnum.Summary.Trim('\r', '\n').Replace("\"", "\\\"")}\")]");
+               Output($"[System.ComponentModel.Description(\"{EscapeStringLiteral(modelEnum.Summary.Trim('\r', '\n'))}\")]");
 
             Output($"public enum {modelEnum.Name} : {modelEnum.ValueType}");
             Output("{");
@@ -1221,10 +1270,10 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                   Output($"[{values[index].CustomAttributes.Trim('[', ']')}]");
 
                if (!string.IsNullOrWhiteSpace(values[index].Summary))
-                  Output($"[System.ComponentModel.Description(\"{values[index].Summary.Trim('\r', '\n').Replace("\"", "\\\"")}\")]");
+                  Output($"[System.ComponentModel.Description(\"{EscapeStringLiteral(values[index].Summary.Trim('\r', '\n'))}\")]");
 
                if (!string.IsNullOrWhiteSpace(values[index].DisplayText))
-                  Output($"[System.ComponentModel.DataAnnotations.Display(Name=\"{values[index].DisplayText.Trim('\r', '\n').Replace("\"", "\\\"")}\")]");
+                  Output($"[System.ComponentModel.DataAnnotations.Display(Name=\"{EscapeStringLiteral(values[index].DisplayText.Trim('\r', '\n'))}\")]");
 
                Output(string.IsNullOrEmpty(values[index].Value)
                          ? $"{values[index].Name}{(index < values.Length - 1 ? "," : string.Empty)}"
@@ -1362,10 +1411,10 @@ namespace Sawczyn.EFDesigner.EFModel.EditingOnly
                   Output($"[{customAttributes.Trim('[', ']')}]");
 
                if (!string.IsNullOrWhiteSpace(navigationProperty.Summary))
-                  Output($"[System.ComponentModel.Description(\"{navigationProperty.Summary.Replace("\"", "\\\"")}\")]");
+                  Output($"[System.ComponentModel.Description(\"{EscapeStringLiteral(navigationProperty.Summary.Trim('\r', '\n'))}\")]");
 
                if (!string.IsNullOrWhiteSpace(navigationProperty.DisplayText))
-                  Output($"[System.ComponentModel.DataAnnotations.Display(Name=\"{navigationProperty.DisplayText.Replace("\"", "\\\"")}\")]");
+                  Output($"[System.ComponentModel.DataAnnotations.Display(Name=\"{EscapeStringLiteral(navigationProperty.DisplayText.Trim('\r', '\n'))}\")]");
 
                if (!navigationProperty.AssociationObject.Persistent)
                {

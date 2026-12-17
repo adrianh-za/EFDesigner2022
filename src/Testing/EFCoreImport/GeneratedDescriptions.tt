@@ -1,0 +1,122 @@
+<#@ template language="C#" hostspecific="true" #>
+<#@ output extension=".cs" #>
+<#@ import namespace="Microsoft.VisualStudio.Modeling" #>
+<#@ import namespace="Sawczyn.EFDesigner.EFModel" #>
+<#
+// Summaries and display text become [Description("...")] and [Display(Name = "...")] string literals. Backslashes,
+// quotes, line breaks and other control characters must be escaped there, or the generated code doesn't compile.
+bool ef6 = Host.ResolveParameterValue("", "", "Variant") == "EF6";
+
+using (var store = new Store(typeof(EFModelDomainModel)))
+using (store.TransactionManager.BeginTransaction("Create description escaping fixture"))
+{
+   ModelRoot = new ModelRoot(store)
+   {
+      EntityFrameworkVersion = ef6 ? EFVersion.EF6 : EFVersion.EFCore,
+      EntityFrameworkPackageVersion = PackageVersion(ef6),
+      EntityContainerName = "DescriptionsContext",
+      Namespace = "Descriptions.Model",
+      EnumNamespace = "Descriptions.Model",
+      LazyLoadingEnabled = false,
+      GenerateDbContextFactory = false,
+      DatabaseInitializerType = DatabaseInitializerKind.None,
+      // Required navigations make the default constructors protected; keep them public.
+      EntityDefaultConstructorVisibilityDefault = TypeAccessModifierExt.Public
+   };
+
+   var status = new ModelEnum(store) { Name = "WidgetStatus", Summary = "Status \\n is not a line break\u2028but this separator is" };
+   ModelRoot.Enums.Add(status);
+   status.Values.Add(new ModelEnumValue(store) { Name = "Pending" });
+   status.Values.Add(new ModelEnumValue(store) { Name = "Active", Summary = "Active\r\n\"yes\"", DisplayText = "Is \"active\"\\on" });
+
+   // A trailing backslash used to escape the closing quote of the literal.
+   var widget = AddEntity("Widget", "A \"quoted\" <widget> & co\r\nstored at C:\\data\\widgets\\");
+   widget.Attributes.Add(new ModelAttribute(store)
+   {
+      Name = "Name",
+      Type = "String",
+      Summary = "\r\nLine one\nLine two\twith tab\r\n",
+      DisplayText = "Name \"display\" \\ text"
+   });
+   widget.Attributes.Add(new ModelAttribute(store) { Name = "Status", Type = "WidgetStatus" });
+
+   var part = AddEntity("Part", "Part\r\n");
+   new BidirectionalAssociation(widget, part)
+   {
+      SourceMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroOne,
+      TargetMultiplicity = Sawczyn.EFDesigner.EFModel.Multiplicity.ZeroMany,
+      TargetPropertyName = "Parts",
+      SourcePropertyName = "Widget",
+      SourceRole = EndpointRole.Principal,
+      TargetRole = EndpointRole.Dependent,
+      TargetSummary = "Parts of C:\\widget\r\nsecond line\r\n",
+      TargetDisplayText = "Parts \"list\"",
+      SourceSummary = "Owning widget \\",
+      SourceDisplayText = "Owner\r\n"
+   };
+
+   var manager = new FixtureFileManager(Host, GenerationEnvironment, Host.ResolveParameterValue("", "", "OutputDirectory"));
+   if (ef6)
+      GenerateEF6(manager, ModelRoot);
+   else
+      GenerateEFCore(manager, ModelRoot);
+   manager.Process(true);
+}
+#>
+#nullable enable
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using System.Reflection;
+using Descriptions.Model;
+
+AssertText(typeof(Widget), "A \"quoted\" <widget> & co\r\nstored at C:\\data\\widgets\\");
+AssertText(typeof(Part), "Part");
+AssertText(typeof(Widget).GetProperty(nameof(Widget.Name))!, "Line one\nLine two\twith tab", "Name \"display\" \\ text");
+AssertText(typeof(WidgetStatus), "Status \\n is not a line break\u2028but this separator is");
+AssertText(typeof(WidgetStatus).GetField(nameof(WidgetStatus.Active))!, "Active\r\n\"yes\"", "Is \"active\"\\on");
+AssertText(typeof(Widget).GetProperty(nameof(Widget.Parts))!, "Parts of C:\\widget\r\nsecond line", "Parts \"list\"");
+AssertText(typeof(Part).GetProperty(nameof(Part.Widget))!, "Owning widget \\", "Owner");
+
+Console.WriteLine("Generated Description and Display attributes keep backslashes, quotes and line breaks.");
+
+static void AssertText(MemberInfo member, string description, string? display = null)
+{
+   string? actualDescription = member.GetCustomAttribute<DescriptionAttribute>()?.Description;
+   if (actualDescription != description)
+      throw new InvalidOperationException($"{member.Name}: expected Description [{description}], got [{actualDescription}].");
+
+   string? actualDisplay = member.GetCustomAttribute<DisplayAttribute>()?.Name;
+   if (actualDisplay != display)
+      throw new InvalidOperationException($"{member.Name}: expected Display [{display}], got [{actualDisplay}].");
+}
+<#@ include file="EFDesigner.ttinclude" once="true" #>
+<#+
+public ModelRoot ModelRoot { get; private set; }
+
+// The CI matrix passes the EF version the generated code is compiled against.
+private string PackageVersion(bool ef6)
+{
+   string version = Host.ResolveParameterValue("", "", "EFPackageVersion");
+   return string.IsNullOrEmpty(version) ? (ef6 ? "6.5.2" : "11.0.1") : version;
+}
+
+private ModelClass AddEntity(string name, string summary)
+{
+   // The designer names the table when a class is added; this store's transaction never commits, so name it here.
+   var entity = new ModelClass(ModelRoot.Store) { Name = name, TableName = name + "s", Summary = summary };
+   ModelRoot.Classes.Add(entity);
+   entity.Attributes.Add(new ModelAttribute(ModelRoot.Store) { Name = "Id", Type = "Int32", IsIdentity = true, IdentityType = IdentityType.AutoGenerated });
+   return entity;
+}
+
+private sealed class FixtureFileManager : Manager
+{
+   public FixtureFileManager(ITextTemplatingEngineHost host, StringBuilder template, string outputPath)
+      : base(host, template)
+   {
+      OutputPath = outputPath;
+   }
+
+   public override string OutputPath { get; }
+}
+#>
