@@ -174,6 +174,12 @@
             <xsd:documentation>Line endings to use in generated C# files</xsd:documentation>
           </xsd:annotation>
         </xsd:attribute>
+        <!-- Property: GeneratedFileHeader -->
+        <xsd:attribute name="generatedFileHeader" type="GeneratedFileHeaderStyle" >
+          <xsd:annotation>
+            <xsd:documentation>How generated C# files get their header comment. Preserve keeps the headers existing files already have.</xsd:documentation>
+          </xsd:annotation>
+        </xsd:attribute>
         <!-- Property: EnforceRequiredRelationships -->
         <xsd:attribute name="enforceRequiredRelationships" type="xsd:boolean" >
           <xsd:annotation>
@@ -2685,6 +2691,35 @@
       <xsd:enumeration value="LF">
         <xsd:annotation>
           <xsd:documentation>Line feed</xsd:documentation>
+        </xsd:annotation>
+      </xsd:enumeration>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <!-- Enum GeneratedFileHeaderStyle -->
+  <xsd:simpleType name="GeneratedFileHeaderStyle">
+    <xsd:annotation>
+      <xsd:documentation>Header comment policy for generated C# files</xsd:documentation>
+    </xsd:annotation>
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="Preserve">
+        <xsd:annotation>
+          <xsd:documentation>Keep existing headers as written; new files get the standard header without a version</xsd:documentation>
+        </xsd:annotation>
+      </xsd:enumeration>
+      <xsd:enumeration value="None">
+        <xsd:annotation>
+          <xsd:documentation>No header; a recognized generated-file header is removed on regeneration</xsd:documentation>
+        </xsd:annotation>
+      </xsd:enumeration>
+      <xsd:enumeration value="WithVersion">
+        <xsd:annotation>
+          <xsd:documentation>Standard header including the designer version</xsd:documentation>
+        </xsd:annotation>
+      </xsd:enumeration>
+      <xsd:enumeration value="WithoutVersion">
+        <xsd:annotation>
+          <xsd:documentation>Standard header without a version number</xsd:documentation>
         </xsd:annotation>
       </xsd:enumeration>
     </xsd:restriction>

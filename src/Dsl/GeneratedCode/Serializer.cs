@@ -480,6 +480,26 @@ public partial class ModelRootSerializer : DslModeling::DomainClassXmlSerializer
          }
       }
 
+      // GeneratedFileHeader
+      if (!serializationContext.Result.Failed)
+      {
+         string attribGeneratedFileHeader = EFModelSerializationHelper.Instance.ReadAttribute(serializationContext, element, reader, "generatedFileHeader");
+         if (attribGeneratedFileHeader != null)
+         {
+            GeneratedFileHeaderStyle valueOfGeneratedFileHeader;
+            if (DslModeling::SerializationUtilities.TryGetValue<GeneratedFileHeaderStyle>(serializationContext, attribGeneratedFileHeader, out valueOfGeneratedFileHeader))
+            {
+
+               instanceOfModelRoot.GeneratedFileHeader = valueOfGeneratedFileHeader;
+
+            }
+            else
+            {   // Invalid property value, ignored.
+               EFModelSerializationBehaviorSerializationMessages.IgnoredPropertyValue(serializationContext, reader, "generatedFileHeader", typeof(GeneratedFileHeaderStyle), attribGeneratedFileHeader);
+            }
+         }
+      }
+
       // EnforceRequiredRelationships
       if (!serializationContext.Result.Failed)
       {
@@ -2358,6 +2378,26 @@ public partial class ModelRootSerializer : DslModeling::DomainClassXmlSerializer
             if (serializationContext.WriteOptionalPropertiesWithDefaultValue || string.CompareOrdinal(serializedPropValue, "CRLF") != 0)
             {   // No need to write the value out if it's the same as default value.
                EFModelSerializationHelper.Instance.WriteAttributeString(serializationContext, element, writer, "generatedFileLineEndings", serializedPropValue);
+            }
+
+         }
+      }
+
+      // GeneratedFileHeader
+
+      if (!serializationContext.Result.Failed)
+      {
+
+         GeneratedFileHeaderStyle propValue = instanceOfModelRoot.GeneratedFileHeader;
+
+         string serializedPropValue = DslModeling::SerializationUtilities.GetString<GeneratedFileHeaderStyle>(serializationContext, propValue);
+
+         if (!serializationContext.Result.Failed)
+         {
+
+            if (serializationContext.WriteOptionalPropertiesWithDefaultValue || string.CompareOrdinal(serializedPropValue, "Preserve") != 0)
+            {   // No need to write the value out if it's the same as default value.
+               EFModelSerializationHelper.Instance.WriteAttributeString(serializationContext, element, writer, "generatedFileHeader", serializedPropValue);
             }
 
          }

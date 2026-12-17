@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -78,6 +78,7 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
                                  EntityFrameworkVersion = EFVersion.EFCore,
                                  EntityFrameworkPackageVersion = "11.0.1",
                                  GeneratedFileLineEndings = LineEndingStyle.LF,
+                                 GeneratedFileHeader = GeneratedFileHeaderStyle.WithoutVersion,
                                  EnforceRequiredRelationships = true,
                                  EnforceRequiredManyToOneRelationships = true
                               };
@@ -107,6 +108,7 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
 
             ModelRoot loaded = LoadFile(modelFile);
             Assert.AreEqual(LineEndingStyle.LF, loaded.GeneratedFileLineEndings);
+            Assert.AreEqual(GeneratedFileHeaderStyle.WithoutVersion, loaded.GeneratedFileHeader);
             Assert.IsTrue(loaded.EnforceRequiredRelationships);
             Assert.IsTrue(loaded.EnforceRequiredManyToOneRelationships);
             ModelAttribute title = loaded.Classes.Single(c => c.Name == "Book").Attributes.Single(a => a.Name == "Title");
@@ -137,6 +139,16 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
       }
 
       [TestMethod]
+      [DynamicData(nameof(CommittedModels))]
+      public void ModelsFromEarlierVersionsPreserveGeneratedFileHeaders(string relativePath)
+      {
+         // Models saved before the setting existed keep the headers their generated files already have.
+         ModelRoot model = LoadFile(Path.Combine(FindRepositoryRoot(), relativePath));
+         Assert.AreEqual(GeneratedFileHeaderStyle.Preserve, model.GeneratedFileHeader, relativePath);
+         StringAssert.DoesNotMatch(SaveToString(model), new System.Text.RegularExpressions.Regex("generatedFileHeader"), relativePath);
+      }
+
+      [TestMethod]
       public void NewModelsEnforceRequiredRelationships()
       {
          string template = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "src", "DslPackage", "ProjectItemTemplates", "efmodel.efmodel"))
@@ -149,6 +161,7 @@ namespace Sawczyn.EFDesigner.EFModel.Tests
             ModelRoot model = LoadFile(modelFile);
             Assert.IsTrue(model.EnforceRequiredRelationships);
             Assert.IsTrue(model.EnforceRequiredManyToOneRelationships);
+            Assert.AreEqual(GeneratedFileHeaderStyle.WithoutVersion, model.GeneratedFileHeader);
          }
          finally
          {

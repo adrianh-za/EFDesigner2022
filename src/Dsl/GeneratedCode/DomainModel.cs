@@ -209,6 +209,7 @@ public partial class EFModelDomainModel : DslModeling::DomainModel
          new DomainMemberInfo(typeof(ModelRoot), "FileNameMarker", ModelRoot.FileNameMarkerDomainPropertyId, typeof(ModelRoot.FileNameMarkerPropertyHandler)),
 
          new DomainMemberInfo(typeof(ModelRoot), "GeneratedFileLineEndings", ModelRoot.GeneratedFileLineEndingsDomainPropertyId, typeof(ModelRoot.GeneratedFileLineEndingsPropertyHandler)),
+         new DomainMemberInfo(typeof(ModelRoot), "GeneratedFileHeader", ModelRoot.GeneratedFileHeaderDomainPropertyId, typeof(ModelRoot.GeneratedFileHeaderPropertyHandler)),
 
          new DomainMemberInfo(typeof(ModelRoot), "EnforceRequiredRelationships", ModelRoot.EnforceRequiredRelationshipsDomainPropertyId, typeof(ModelRoot.EnforceRequiredRelationshipsPropertyHandler)),
 
@@ -2180,6 +2181,41 @@ namespace Sawczyn.EFDesigner.EFModel
 		/// </summary>
 		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.LineEndingStyle/LF.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
 		LF = 1,
+	}
+}
+namespace Sawczyn.EFDesigner.EFModel
+{
+	/// <summary>
+	/// DomainEnumeration: GeneratedFileHeaderStyle
+	/// Header comment policy for generated C# files
+	/// </summary>
+	[global::System.CLSCompliant(true)]
+	public enum GeneratedFileHeaderStyle
+	{
+		/// <summary>
+		/// Preserve
+		/// Keep existing headers as written; new files get the standard header without a version
+		/// </summary>
+		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.GeneratedFileHeaderStyle/Preserve.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		Preserve = 0,
+		/// <summary>
+		/// None
+		/// No header; a recognized generated-file header is removed on regeneration
+		/// </summary>
+		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.GeneratedFileHeaderStyle/None.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		None = 1,
+		/// <summary>
+		/// WithVersion
+		/// Standard header including the designer version
+		/// </summary>
+		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.GeneratedFileHeaderStyle/WithVersion.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		WithVersion = 2,
+		/// <summary>
+		/// WithoutVersion
+		/// Standard header without a version number
+		/// </summary>
+		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.GeneratedFileHeaderStyle/WithoutVersion.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		WithoutVersion = 3,
 	}
 }
 
