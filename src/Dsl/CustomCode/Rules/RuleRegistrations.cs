@@ -15,6 +15,7 @@ namespace Sawczyn.EFDesigner.EFModel
          typeof(GeneralizationDeletingRules),
          typeof(ModelAttributeAddRules),
          typeof(ModelAttributeChangeRules),
+         typeof(ModelAttributePositionChangeRules),
          typeof(ModelClassAddRules),
          typeof(ModelClassChangeRules),
          typeof(ModelClassDeletingRules),

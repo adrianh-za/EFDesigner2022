@@ -18,7 +18,8 @@
    Adds one to the revision of the current version. All stamps must agree first.
 
 .PARAMETER Check
-   Changes nothing. Lists every stamp and exits with code 1 if any differs from the VSIX manifest version.
+   Changes nothing. Lists every stamp and exits with code 1 if any differs from the VSIX manifest version, or if
+   changelog.txt has no non-empty entry for that version (the release workflow refuses to publish without one).
 
 .EXAMPLE
    ./UpdateVersion.ps1 -Next
@@ -130,12 +131,21 @@ $report = @([pscustomobject]@{ Path = 'src/Dsl/DslDefinition.dsl'; Value = $dslV
           @($stamps | Where-Object { $null -eq $_.Part } | Select-Object Path, Value)
 $manifestVersion = ($report | Where-Object Path -eq 'src/DslPackage/source.extension.vsixmanifest').Value
 
-function Test-Changelog([string] $v) {
+# Returns why the release workflow would reject changelog.txt for $v, or nothing. Mirrors its checks in release.yml:
+# a heading line equal to the version (or without a trailing ".0") followed by at least one non-blank indented line.
+function Get-ChangelogProblem([string] $v) {
    $headings = @($v, ($v -replace '\.0$', '')) | Select-Object -Unique
    $lines = [IO.File]::ReadAllLines((Join-Path $root 'changelog.txt'))
-   if (-not ($lines | Where-Object { $headings -contains $_.Trim() })) {
-      Write-Warning "changelog.txt has no entry for $v. The release workflow needs one."
+   $start = -1
+   for ($i = 0; $i -lt $lines.Count; $i++) {
+      if ($headings -contains $lines[$i].Trim()) { $start = $i; break }
    }
+   if ($start -lt 0) { return "changelog.txt has no entry for $v. The release workflow needs one." }
+   for ($i = $start + 1; $i -lt $lines.Count; $i++) {
+      if ($lines[$i] -match '^\S') { break }
+      if ($lines[$i].Trim()) { return }
+   }
+   "The changelog.txt entry for $v is empty. The release workflow needs at least one line."
 }
 
 if ($Check) {
@@ -151,7 +161,13 @@ if ($Check) {
       exit 1
    }
    "All $($report.Count) stamps are $manifestVersion."
-   Test-Changelog $manifestVersion
+   # The release workflow refuses to publish without a changelog entry, so a missing one fails the check before merge.
+   $problem = Get-ChangelogProblem $manifestVersion
+   if ($problem) {
+      if ($env:GITHUB_ACTIONS) { Write-Host "::error file=changelog.txt::$problem" } else { Write-Host $problem }
+      exit 1
+   }
+   "changelog.txt has an entry for $manifestVersion."
    exit 0
 }
 
@@ -195,4 +211,5 @@ foreach ($path in $files.Keys | Sort-Object) {
 }
 
 "Version $target`: $changed of $($files.Count) files changed, $($report.Count) stamps."
-Test-Changelog $target
+$problem = Get-ChangelogProblem $target
+if ($problem) { Write-Warning "$problem Add it before running -Check." }
