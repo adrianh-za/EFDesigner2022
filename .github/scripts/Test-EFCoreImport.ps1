@@ -274,6 +274,7 @@ try {
     # EF6 is maintenance-only; one .NET target is enough to compile its output and check the model it builds.
     Test-GeneratedModel 'GeneratedCompositeKeysEF6' -framework 'net10.0' -efVersion '6.5.2' -FixtureProject 'src/Testing/EF6Import/EF6Import.csproj'
     Test-GeneratedModel 'GeneratedLineEndings' -BuildDirectory 'EFCore'
+    Test-GeneratedModel 'GeneratedFileHeader' -GenerateOnly | Out-Null
 
     $wrongVersion = Join-Path $root 'src/Testing/EFCoreImport/bin/Release/net10.0/EFCoreImport.dll'
     $diagnostic = & $parser9 $wrongVersion (Join-Path $scratch 'wrong-version.json') 2>&1 | Out-String

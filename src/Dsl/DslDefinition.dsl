@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Dsl xmlns:dm0="http://schemas.microsoft.com/VisualStudio/2008/DslTools/Core" dslVersion="1.0.0.0" Id="2f9962d2-544c-40e2-a4ba-a2babee17a5b" Description="Visual designer for EF Core and EF6 models." Name="EFModel" DisplayName="Entity Framework Visual Editor Plus" Namespace="Sawczyn.EFDesigner.EFModel" MajorVersion="5" MinorVersion="0" Build="0" Revision="5" ProductName="EFDesigner" CompanyName="Michael Sawczyn" PackageGuid="dd1c2ec0-b732-4b74-a591-4d78684bb231" PackageNamespace="Sawczyn.EFDesigner.EFModel" xmlns="http://schemas.microsoft.com/VisualStudio/2005/DslTools/DslDefinitionModel">
+<Dsl xmlns:dm0="http://schemas.microsoft.com/VisualStudio/2008/DslTools/Core" dslVersion="1.0.0.0" Id="2f9962d2-544c-40e2-a4ba-a2babee17a5b" Description="Visual designer for EF Core and EF6 models." Name="EFModel" DisplayName="Entity Framework Visual Editor Plus" Namespace="Sawczyn.EFDesigner.EFModel" MajorVersion="5" MinorVersion="0" Build="0" Revision="6" ProductName="EFDesigner" CompanyName="Michael Sawczyn" PackageGuid="dd1c2ec0-b732-4b74-a591-4d78684bb231" PackageNamespace="Sawczyn.EFDesigner.EFModel" xmlns="http://schemas.microsoft.com/VisualStudio/2005/DslTools/DslDefinitionModel">
   <Classes>
     <DomainClass Id="95532cb8-3452-4b09-a654-aeb2e2d0b3ad" Description="" Name="ModelRoot" DisplayName="Entity Model" Namespace="Sawczyn.EFDesigner.EFModel">
       <CustomTypeDescriptor>
@@ -103,6 +103,11 @@
         <DomainProperty Id="931c3c16-8dac-4d69-b96b-02363e46d7b7" Description="Line endings to use in generated C# files" Name="GeneratedFileLineEndings" DisplayName="Generated File Line Endings" DefaultValue="CRLF" Category="Code Generation">
           <Type>
             <DomainEnumerationMoniker Name="LineEndingStyle" />
+          </Type>
+        </DomainProperty>
+        <DomainProperty Id="cad5283b-44c8-473c-b55b-f2e743659888" Description="How generated C# files get their header comment. Preserve keeps the headers existing files already have." Name="GeneratedFileHeader" DisplayName="Generated File Header" DefaultValue="Preserve" Category="Code Generation">
+          <Type>
+            <DomainEnumerationMoniker Name="GeneratedFileHeaderStyle" />
           </Type>
         </DomainProperty>
         <DomainProperty Id="7592474d-6217-455b-a1c7-7aea8e94a8ee" Description="Makes the foreign key non-nullable for one-to-one relationships with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with a dependent." Name="EnforceRequiredRelationships" DisplayName="Enforce Required One-to-One Relationships" DefaultValue="false" Category="Code Generation">
@@ -2027,6 +2032,14 @@
         <EnumerationLiteral Description="Line feed" Name="LF" Value="1" />
       </Literals>
     </DomainEnumeration>
+    <DomainEnumeration Name="GeneratedFileHeaderStyle" Namespace="Sawczyn.EFDesigner.EFModel" Description="Header comment policy for generated C# files">
+      <Literals>
+        <EnumerationLiteral Description="Keep existing headers as written; new files get the standard header without a version" Name="Preserve" Value="0" />
+        <EnumerationLiteral Description="No header; a recognized generated-file header is removed on regeneration" Name="None" Value="1" />
+        <EnumerationLiteral Description="Standard header including the designer version" Name="WithVersion" Value="2" />
+        <EnumerationLiteral Description="Standard header without a version number" Name="WithoutVersion" Value="3" />
+      </Literals>
+    </DomainEnumeration>
     <ExternalType Name="TemporalTableProperties" Namespace="Sawczyn.EFDesigner.EFModel" />
   </Types>
   <Shapes>
@@ -2429,6 +2442,9 @@
           </XmlPropertyData>
           <XmlPropertyData XmlName="generatedFileLineEndings">
             <DomainPropertyMoniker Name="ModelRoot/GeneratedFileLineEndings" />
+          </XmlPropertyData>
+          <XmlPropertyData XmlName="generatedFileHeader">
+            <DomainPropertyMoniker Name="ModelRoot/GeneratedFileHeader" />
           </XmlPropertyData>
           <XmlPropertyData XmlName="enforceRequiredRelationships">
             <DomainPropertyMoniker Name="ModelRoot/EnforceRequiredRelationships" />

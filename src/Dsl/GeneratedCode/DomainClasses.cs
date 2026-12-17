@@ -1302,6 +1302,95 @@ namespace Sawczyn.EFDesigner.EFModel
 		}
 		
 		#endregion
+		#region GeneratedFileHeader domain property code
+		
+		/// <summary>
+		/// GeneratedFileHeader domain property Id.
+		/// </summary>
+		public static readonly global::System.Guid GeneratedFileHeaderDomainPropertyId = new global::System.Guid(0xcad5283b, 0x44c8, 0x473c, 0xb5, 0x5b, 0xf2, 0xe7, 0x43, 0x65, 0x98, 0x88);
+		
+		/// <summary>
+		/// Storage for GeneratedFileHeader
+		/// </summary>
+		private GeneratedFileHeaderStyle generatedFileHeaderPropertyStorage = GeneratedFileHeaderStyle.Preserve;
+		
+		/// <summary>
+		/// Gets or sets the value of GeneratedFileHeader domain property.
+		/// How generated C# files get their header comment. Preserve keeps the headers existing files already have.
+		/// </summary>
+		[DslDesign::DisplayNameResource("Sawczyn.EFDesigner.EFModel.ModelRoot/GeneratedFileHeader.DisplayName", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[DslDesign::CategoryResource("Sawczyn.EFDesigner.EFModel.ModelRoot/GeneratedFileHeader.Category", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[DslDesign::DescriptionResource("Sawczyn.EFDesigner.EFModel.ModelRoot/GeneratedFileHeader.Description", typeof(global::Sawczyn.EFDesigner.EFModel.EFModelDomainModel), "Sawczyn.EFDesigner.EFModel.GeneratedCode.DomainModelResx")]
+		[global::System.ComponentModel.DefaultValue(GeneratedFileHeaderStyle.Preserve)]
+		[DslModeling::DomainObjectId("cad5283b-44c8-473c-b55b-f2e743659888")]
+		public GeneratedFileHeaderStyle GeneratedFileHeader
+		{
+			[global::System.Diagnostics.DebuggerStepThrough]
+			get
+			{
+				return generatedFileHeaderPropertyStorage;
+			}
+			[global::System.Diagnostics.DebuggerStepThrough]
+			set
+			{
+				GeneratedFileHeaderPropertyHandler.Instance.SetValue(this, value);
+			}
+		}
+		/// <summary>
+		/// Value handler for the ModelRoot.GeneratedFileHeader domain property.
+		/// </summary>
+		internal sealed partial class GeneratedFileHeaderPropertyHandler : DslModeling::DomainPropertyValueHandler<ModelRoot, GeneratedFileHeaderStyle>
+		{
+			private GeneratedFileHeaderPropertyHandler() { }
+		
+			/// <summary>
+			/// Gets the singleton instance of the ModelRoot.GeneratedFileHeader domain property value handler.
+			/// </summary>
+			public static readonly GeneratedFileHeaderPropertyHandler Instance = new GeneratedFileHeaderPropertyHandler();
+		
+			/// <summary>
+			/// Gets the Id of the ModelRoot.GeneratedFileHeader domain property.
+			/// </summary>
+			public sealed override global::System.Guid DomainPropertyId
+			{
+				[global::System.Diagnostics.DebuggerStepThrough]
+				get
+				{
+					return GeneratedFileHeaderDomainPropertyId;
+				}
+			}
+			
+			/// <summary>
+			/// Gets a strongly-typed value of the property on specified element.
+			/// </summary>
+			/// <param name="element">Element which owns the property.</param>
+			/// <returns>Property value.</returns>
+			public override sealed GeneratedFileHeaderStyle GetValue(ModelRoot element)
+			{
+				if (element == null) throw new global::System.ArgumentNullException("element");
+				return element.generatedFileHeaderPropertyStorage;
+			}
+		
+			/// <summary>
+			/// Sets property value on an element.
+			/// </summary>
+			/// <param name="element">Element which owns the property.</param>
+			/// <param name="newValue">New property value.</param>
+			public override sealed void SetValue(ModelRoot element, GeneratedFileHeaderStyle newValue)
+			{
+				if (element == null) throw new global::System.ArgumentNullException("element");
+		
+				GeneratedFileHeaderStyle oldValue = GetValue(element);
+				if (newValue != oldValue)
+				{
+					ValueChanging(element, oldValue, newValue);
+					element.generatedFileHeaderPropertyStorage = newValue;
+					ValueChanged(element, oldValue, newValue);
+				}
+			}
+		}
+		
+		#endregion
 		#region EnforceRequiredRelationships domain property code
 		
 		/// <summary>
@@ -15388,6 +15477,6 @@ namespace Sawczyn.EFDesigner.EFModel
    /// </summary>
    partial class ModelRoot
    {
-      public const string DSLVersion = "5.0.0.5";
+      public const string DSLVersion = "5.0.0.6";
    }
 }

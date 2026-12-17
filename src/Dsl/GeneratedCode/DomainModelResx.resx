@@ -301,6 +301,18 @@
     <value>Code Generation</value>
     <comment>Category for DomainProperty &apos;GeneratedFileLineEndings&apos; on DomainClass &apos;ModelRoot&apos;</comment>
   </data>
+  <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/GeneratedFileHeader.Description" xml:space="preserve">
+    <value>How generated C# files get their header comment. Preserve keeps the headers existing files already have.</value>
+    <comment>Description for DomainProperty &apos;GeneratedFileHeader&apos; on DomainClass &apos;ModelRoot&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/GeneratedFileHeader.DisplayName" xml:space="preserve">
+    <value>Generated File Header</value>
+    <comment>DisplayName for DomainProperty &apos;GeneratedFileHeader&apos; on DomainClass &apos;ModelRoot&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/GeneratedFileHeader.Category" xml:space="preserve">
+    <value>Code Generation</value>
+    <comment>Category for DomainProperty &apos;GeneratedFileHeader&apos; on DomainClass &apos;ModelRoot&apos;</comment>
+  </data>
   <data name="Sawczyn.EFDesigner.EFModel.ModelRoot/EnforceRequiredRelationships.Description" xml:space="preserve">
     <value>Makes the foreign key non-nullable for one-to-one relationships with a required principal (1). In those relationships, the Default delete action blocks deletion of a principal with a dependent.</value>
     <comment>Description for DomainProperty &apos;EnforceRequiredRelationships&apos; on DomainClass &apos;ModelRoot&apos;</comment>
@@ -3896,6 +3908,38 @@
   <data name="Sawczyn.EFDesigner.EFModel.LineEndingStyle/LF.Description" xml:space="preserve">
     <value>Line feed</value>
     <comment>Description for EnumerationLiteral &apos;LF&apos; on DomainEnumeration &apos;LineEndingStyle&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.GeneratedFileHeaderStyle/Preserve.DisplayName" xml:space="preserve">
+    <value>Preserve</value>
+    <comment>Display name for EnumerationLiteral &apos;Preserve&apos; on DomainEnumeration &apos;GeneratedFileHeaderStyle&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.GeneratedFileHeaderStyle/Preserve.Description" xml:space="preserve">
+    <value>Keep existing headers as written; new files get the standard header without a version</value>
+    <comment>Description for EnumerationLiteral &apos;Preserve&apos; on DomainEnumeration &apos;GeneratedFileHeaderStyle&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.GeneratedFileHeaderStyle/None.DisplayName" xml:space="preserve">
+    <value>None</value>
+    <comment>Display name for EnumerationLiteral &apos;None&apos; on DomainEnumeration &apos;GeneratedFileHeaderStyle&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.GeneratedFileHeaderStyle/None.Description" xml:space="preserve">
+    <value>No header; a recognized generated-file header is removed on regeneration</value>
+    <comment>Description for EnumerationLiteral &apos;None&apos; on DomainEnumeration &apos;GeneratedFileHeaderStyle&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.GeneratedFileHeaderStyle/WithVersion.DisplayName" xml:space="preserve">
+    <value>WithVersion</value>
+    <comment>Display name for EnumerationLiteral &apos;WithVersion&apos; on DomainEnumeration &apos;GeneratedFileHeaderStyle&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.GeneratedFileHeaderStyle/WithVersion.Description" xml:space="preserve">
+    <value>Standard header including the designer version</value>
+    <comment>Description for EnumerationLiteral &apos;WithVersion&apos; on DomainEnumeration &apos;GeneratedFileHeaderStyle&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.GeneratedFileHeaderStyle/WithoutVersion.DisplayName" xml:space="preserve">
+    <value>WithoutVersion</value>
+    <comment>Display name for EnumerationLiteral &apos;WithoutVersion&apos; on DomainEnumeration &apos;GeneratedFileHeaderStyle&apos;</comment>
+  </data>
+  <data name="Sawczyn.EFDesigner.EFModel.GeneratedFileHeaderStyle/WithoutVersion.Description" xml:space="preserve">
+    <value>Standard header without a version number</value>
+    <comment>Description for EnumerationLiteral &apos;WithoutVersion&apos; on DomainEnumeration &apos;GeneratedFileHeaderStyle&apos;</comment>
   </data>
   <data name="Sawczyn.EFDesigner.EFModel.ClassShape.Description" xml:space="preserve">
     <value></value>
